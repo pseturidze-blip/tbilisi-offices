@@ -6,3 +6,6 @@ santa-links.txt
 კარიკატურები/
 კარიკატურა/
 caricature-aliases.txt
+
+# Own local repo (contains original PDFs, must never reach this public repo)
+tsin51-offers/
