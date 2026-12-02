@@ -216,8 +216,8 @@ const DATA = {
          halls: სართული → საერთო ბირთვის ჰოლი, რომლითაც ერთ სართულზე ფართები უკავშირდება (ჯამში არ შედის);
          link: "wall" — მეზობელი ფართები საერთო კედლით; prev: შერჩევის ცხრილის კოდი (02.12.2026) */
       { id: "V2-1", type: "stack", group: "big", name: "ვერტიკალი K2–K3 · საერთო კედლით", core: "K2", units: ["O-9", "O-10", "O-14", "O-15"], halls: {}, link: "wall", prev: "V2-1" },
-      { id: "V2-2", type: "stack", group: "big", name: "დასავლეთი ფრთა + K1–K2 · 3 სართული", core: "K1", units: ["O-1", "O-2", "O-7", "O-8", "O-13"], halls: { 2: ["K1"], 3: ["K1"] }, prev: "V2-5" },
-      { id: "V2-3", type: "stack", group: "big", name: "K3–K4 · 3 სართული + აღმ. ფრთა +4.00 / +8.00", core: "K4", units: ["O-5", "O-6", "O-11", "O-12", "O-16"], halls: { 2: ["K4"], 3: ["K4"] }, prev: "V2-6" },
+      { id: "V2-2", type: "stack", group: "big", name: "K3–K4 · 3 სართული + აღმ. ფრთა +4.00 / +8.00", core: "K4", units: ["O-5", "O-6", "O-11", "O-12", "O-16"], halls: { 2: ["K4"], 3: ["K4"] }, prev: "V2-6" },
+      { id: "V2-3", type: "stack", group: "big", name: "დასავლეთი ფრთა + K1–K2 · 3 სართული", core: "K1", units: ["O-1", "O-2", "O-7", "O-8", "O-13"], halls: { 2: ["K1"], 3: ["K1"] }, prev: "V2-5" },
       { id: "V2-4", type: "stack", group: "big", name: "K3–K4 + აღმოსავლეთი ფრთა · 3 სართული", core: "K4", units: ["O-5", "O-6", "O-11", "O-12", "O-16", "O-17"], halls: { 2: ["K4"], 3: ["K4"], 4: ["K4"] }, prev: "V2-4" }
     ]
   },
@@ -661,18 +661,18 @@ const DATA = {
       { src: "images/analog/office_stair_01.jpg", type: "office_stair", origin: "analog" }
     ],
     "V2-2": [
-      { src: "images/concepts/O-7-8_open.jpg", type: "office_open", origin: "mine", unit: "O-7+O-8" },
-      { src: "images/concepts/O-7-8_conference.jpg", type: "office_meeting", origin: "mine", unit: "O-7+O-8" },
-      { src: "images/concepts/O-7-8_reception.jpg", type: "office_reception", origin: "mine", unit: "O-7+O-8" },
-      { src: "images/concepts/O-7-8_kitchen.jpg", type: "office_kitchen_lounge", origin: "mine", unit: "O-7+O-8" },
-      { src: "images/analog/office_atrium_01.jpg", type: "office_stair", origin: "analog" }
-    ],
-    "V2-3": [
       { src: "images/O-11_montage.jpg", type: "office_open", origin: "mine" },
       { src: "images/Twelve-seat oak meeting room-5.png", type: "office_meeting", origin: "mine" },
       { src: "images/Daylit Tbilisi Office Reception.png", type: "office_reception", origin: "mine" },
       { src: "images/Sunlit Office Kitchen Lounge-4.png", type: "office_kitchen_lounge", origin: "mine" },
       { src: "images/analog/office_stair_02.jpg", type: "office_stair", origin: "analog" }
+    ],
+    "V2-3": [
+      { src: "images/concepts/O-7-8_open.jpg", type: "office_open", origin: "mine", unit: "O-7+O-8" },
+      { src: "images/concepts/O-7-8_conference.jpg", type: "office_meeting", origin: "mine", unit: "O-7+O-8" },
+      { src: "images/concepts/O-7-8_reception.jpg", type: "office_reception", origin: "mine", unit: "O-7+O-8" },
+      { src: "images/concepts/O-7-8_kitchen.jpg", type: "office_kitchen_lounge", origin: "mine", unit: "O-7+O-8" },
+      { src: "images/analog/office_atrium_01.jpg", type: "office_stair", origin: "analog" }
     ],
     "V2-4": [
       { src: "images/Eastward sightline through concrete workspaces.png", type: "office_open", origin: "mine" },
