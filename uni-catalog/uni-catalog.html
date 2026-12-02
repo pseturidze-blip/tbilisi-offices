@@ -2868,5 +2868,511 @@ const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting
 document.querySelectorAll(".page[data-sec]").forEach(p => io.observe(p));
 })();
 </script>
+<script>
+/* =====================================================================
+   PDF: ცალკეული გვერდი ან გვერდების არჩევა → PDF / ZIP
+   jsPDF + svg2pdf + JSZip + UniGeo font — libs/pdf/ (offline, file://).
+   გეგმები/ნახაზები — ვექტორი (svg2pdf), რენდერები — JPEG (≤1600 px, q 0.8, მხოლოდ მეხსიერებაში).
+   გვერდი იხატება ბეჭდვის სტილით (@media print დროებით ირთვება), მიმდინარე მდგომარეობით.
+   ===================================================================== */
+(function(){
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const PX = 297 / 1123;                         /* mm per CSS px (A4 landscape = 1123 × 794 px) */
+const PAGE_H = 794, PAD_TOP = 36, FOOT_H = 44;
+const ASC = 1.068, DESC = 0.292;               /* Noto Sans (Georgian) line metrics, em */
+const JPEG_MAX = 1600, JPEG_Q = 0.8;
+const PROJECT = (document.title.split("—")[0] || "").trim() || "უნივერსიტეტის ქუჩა";
+
+/* ---------- UI styles (buttons, selection bar, progress) — all .noprint / outside the pages ---------- */
+{ const st = document.createElement("style"); st.id = "pdfuicss"; st.textContent = `
+.pdfbtn{all:unset;position:absolute;top:8px;right:10px;z-index:7;cursor:pointer;font:700 11px/1 "Noto Sans Georgian",sans-serif;padding:5px 9px;border-radius:99px;background:rgba(35,35,36,.86);color:#fff;opacity:0;transition:opacity .15s}
+.page:hover>.pdfbtn,.pdfbtn:focus-visible{opacity:1}.pdfbtn:hover{background:var(--red)}.pdfbtn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (hover:none){.pdfbtn{opacity:1}}
+.pdfchk{display:none;position:absolute;top:8px;left:10px;z-index:7;width:28px;height:28px;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,.94);border:1px solid var(--line);cursor:pointer}
+.pdfchk input{width:17px;height:17px;margin:0;accent-color:var(--red);cursor:pointer}
+body.pdfsel .pdfchk{display:flex}body.pdfsel .page.pdf-on{outline:3px solid var(--red);outline-offset:-3px}
+.pdfbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:120;background:#232324;color:#fff;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 24px rgba(0,0,0,.3);width:max-content;max-width:calc(100vw - 32px);font-size:13px}
+.pdfbar[hidden]{display:none}.pdfbar-r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pdfbar button{all:unset;cursor:pointer;padding:6px 12px;border-radius:99px;border:1px solid #555;font-size:12px}.pdfbar button:hover{border-color:#fff}
+.pdfbar button.pri{background:var(--red);border-color:var(--red);font-weight:700}.pdfbar button[disabled]{opacity:.4;cursor:default}
+.pdfbar button:focus-visible{outline:2px solid #fff;outline-offset:2px}.pdfbar .chips span{color:#B6B4AE;font-size:11.5px}.pdfbar .chips button{padding:4px 10px;font-size:11.5px}
+#nav .foot button.pdfselbtn[aria-pressed="true"]{background:var(--red);border-color:var(--red)}
+.pdfov{position:fixed;inset:0;z-index:200;background:rgba(243,241,236,.97);display:flex;align-items:center;justify-content:center}.pdfov[hidden]{display:none}
+.pdfov-in{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:14px;color:#232324}
+.pdfov-in i{display:block;width:220px;height:4px;background:#DDD9D2;border-radius:2px;overflow:hidden}.pdfov-in s{display:block;height:100%;width:0;background:var(--red);text-decoration:none}
+.pdfask{position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.pdfask-in{background:#fff;border-radius:10px;max-width:440px;padding:18px 20px;font-size:13.5px;line-height:1.5;border-top:4px solid var(--red);color:#232324}
+.pdfask-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pdfask-b button{all:unset;cursor:pointer;padding:7px 14px;border-radius:99px;border:1px solid var(--line);font-size:12.5px}
+.pdfask-b button[data-a=pick]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}.pdfask-b button:focus-visible{outline:2px solid #232324;outline-offset:2px}
+@media print{.pdfov,.pdfbar,.pdfask{display:none!important}}`; document.head.appendChild(st); }
+
+/* ---------- libraries (lazy) ---------- */
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("ვერ ჩაიტვირთა: " + src)); document.head.appendChild(s); });
+let libP = null, zipP = null;
+const loadLibs = () => libP || (libP = ["libs/pdf/jspdf.umd.min.js", "libs/pdf/svg2pdf.umd.min.js", "libs/pdf/unigeo-fonts.js"]
+  .reduce((p, s) => p.then(() => loadScript(s)), Promise.resolve()).catch(e => { libP = null; throw e; }));
+const loadZip = () => zipP || (zipP = loadScript("libs/pdf/jszip.min.js").catch(e => { zipP = null; throw e; }));
+const WEIGHTS = [400, 500, 600, 700, 800];
+const fontFor = w => { w = parseInt(w, 10) || 400; return "UG" + (w >= 750 ? 800 : w >= 650 ? 700 : w >= 550 ? 600 : w >= 450 ? 500 : 400); };
+function newDoc(){
+  const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+  for (const w of WEIGHTS){ doc.addFileToVFS(`UG${w}.ttf`, window.UNIGEO_FONTS[w]); doc.addFont(`UG${w}.ttf`, `UG${w}`, "normal"); }
+  doc.setFont("UG400"); return doc;
+}
+
+/* ---------- small helpers ---------- */
+function parseColor(s){
+  if (!s || s === "transparent" || s === "none") return null;
+  const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null;
+  const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+  return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+}
+const today = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return { iso: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, ge: `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}` }; };
+const TR = { "ა":"a","ბ":"b","გ":"g","დ":"d","ე":"e","ვ":"v","ზ":"z","თ":"t","ი":"i","კ":"k","ლ":"l","მ":"m","ნ":"n","ო":"o","პ":"p","ჟ":"zh","რ":"r","ს":"s","ტ":"t","უ":"u","ფ":"p","ქ":"k","ღ":"gh","ყ":"q","შ":"sh","ჩ":"ch","ც":"c","ძ":"dz","წ":"ts","ჭ":"ch","ხ":"kh","ჯ":"j","ჰ":"h" };
+const translit = s => s.replace(/[ა-ჰ]/g, c => TR[c] || "");
+function pageCode(pg){
+  const id = pg.id || "";
+  let m = id.match(/^[uo]-(.+)$/); if (m) return m[1];
+  m = id.match(/^concept-(.+)$/);
+  const foot = pg.querySelector(".pfoot span"), ft = foot ? foot.textContent.split("·").slice(1).map(s => s.trim()).filter(Boolean).join(" ") : "";
+  const h = pg.querySelector("h1, h2"), t = m ? "Koncepcia " + m[1] : (ft || (h ? h.textContent : "") || id || "gverdi");
+  let s = translit(t).replace(/[^A-Za-z0-9+.-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
+  return s ? s[0].toUpperCase() + s.slice(1) : "Gverdi";
+}
+const fileName = (code, ext) => `Universiteti_${code}_${today().iso}.${ext || "pdf"}`;
+function download(blob, name){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+
+/* ---------- local folder access (file:// only: the browser does not let a page read its own images) ---------- */
+const idb = (mode, fn) => new Promise((res, rej) => { const rq = indexedDB.open("uni-catalog-pdf", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("kv");
+  rq.onsuccess = () => { try { const tx = rq.result.transaction("kv", mode), st = tx.objectStore("kv"), r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => rej(tx.error); } catch (e){ rej(e); } };
+  rq.onerror = rq.onblocked = () => rej(rq.error); });
+let DIR = null, IMGREAD = null;
+async function canvasReadable(img){
+  if (IMGREAD !== null) return IMGREAD;
+  try { const c = document.createElement("canvas"); c.width = c.height = 2; const x = c.getContext("2d"); x.drawImage(img, 0, 0, 2, 2); x.getImageData(0, 0, 1, 1); IMGREAD = true; }
+  catch (e){ IMGREAD = false; }
+  return IMGREAD;
+}
+async function isCatalogDir(h){ try { await h.getFileHandle("uni-catalog.html"); return h; } catch (e){} try { const s = await h.getDirectoryHandle("uni-catalog"); await s.getFileHandle("uni-catalog.html"); return s; } catch (e){} return null; }
+function askFolder(){
+  return new Promise(res => {
+    const d = document.createElement("div"); d.className = "pdfask noprint"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
+    d.innerHTML = `<div class="pdfask-in"><b>სურათები PDF-ში</b><p>ლოკალურ ფაილში (Desktop) ბრაუზერი გვერდს საკუთარი სურათების წაკითხვის უფლებას არ აძლევს. აირჩიეთ საქაღალდე <code>uni-catalog</code> — ერთხელ; სურათები მხოლოდ მეხსიერებაში მუშავდება, დისკზე არაფერი იცვლება.</p>
+      <div class="pdfask-b"><button type="button" data-a="pick">საქაღალდის არჩევა</button><button type="button" data-a="skip">სურათების გარეშე</button></div></div>`;
+    document.body.appendChild(d); d.querySelector("[data-a=pick]").focus();
+    d.addEventListener("click", async ev => { const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.a === "skip"){ d.remove(); res(null); return; }
+      let h = null; try { h = await window.showDirectoryPicker({ id: "uni-catalog", mode: "read", startIn: "desktop" }); } catch (e){}
+      d.remove(); res(h); });
+  });
+}
+async function ensureDir(){
+  if (DIR) return DIR;
+  try { const st = await idb("readonly", s => s.get("dir"));
+    if (st){ let p = await st.queryPermission({ mode: "read" }); if (p !== "granted") p = await st.requestPermission({ mode: "read" }).catch(() => "denied");
+      if (p === "granted" && await isCatalogDir(st)) return DIR = await isCatalogDir(st); } } catch (e){}
+  if (!window.showDirectoryPicker) return null;
+  const h = await askFolder(); if (!h) return null;
+  const cat = await isCatalogDir(h);
+  if (!cat){ alert("ამ საქაღალდეში uni-catalog.html ვერ მოიძებნა — PDF შეიქმნება სურათების გარეშე."); return null; }
+  try { await idb("readwrite", s => s.put(cat, "dir")); } catch (e){}
+  return DIR = cat;
+}
+async function localFile(src){
+  if (!DIR) return null;
+  const parts = decodeURIComponent(src.split(/[?#]/)[0]).split("/").filter(p => p && p !== ".");
+  let h = DIR; try { for (let i = 0; i < parts.length - 1; i++) h = await h.getDirectoryHandle(parts[i]); return await (await h.getFileHandle(parts[parts.length - 1])).getFile(); } catch (e){ return null; }
+}
+
+/* ---------- capture mode: print stylesheet on, mobile layout off, current UI state kept ---------- */
+const CAPCSS = `body.pdfcap .fview.show-d .v-s{display:none!important}body.pdfcap .fview.show-d .v-d{display:block!important}
+  body.pdfcap .u.dim,body.pdfcap .ul.dim{opacity:.16!important}body.pdfcap .page{zoom:1!important}`;
+let capSaved = null;
+function captureOn(){
+  const saved = { media: [], y: scrollY, z: document.documentElement.style.getPropertyValue("--z") };
+  for (const sh of document.styleSheets){ if (sh.ownerNode && sh.ownerNode.id === "pdfuicss") continue;   /* keep the progress overlay visible */
+    let rules; try { rules = sh.cssRules; } catch (e){ continue; }
+    for (const r of rules){ if (!(r instanceof CSSMediaRule)) continue; const t = r.media.mediaText;
+      if (/^print$/i.test(t.trim())){ saved.media.push([r, t]); r.media.mediaText = "all"; }
+      else if (/max-width/.test(t)){ saved.media.push([r, t]); r.media.mediaText = "not all"; } } }
+  const st = document.createElement("style"); st.id = "pdfcapcss"; st.textContent = CAPCSS; document.head.appendChild(st);
+  document.documentElement.style.setProperty("--z", 1); document.body.classList.add("pdfcap");
+  capSaved = saved;
+}
+function captureOff(){
+  if (!capSaved) return;
+  for (const [r, t] of capSaved.media) r.media.mediaText = t;
+  const st = document.getElementById("pdfcapcss"); if (st) st.remove();
+  document.body.classList.remove("pdfcap"); document.documentElement.style.setProperty("--z", capSaved.z || 1);
+  dispatchEvent(new Event("resize")); scrollTo(0, capSaved.y); capSaved = null;
+}
+async function loadImages(pages){
+  const imgs = pages.flatMap(p => [...p.querySelectorAll("img")]);
+  imgs.forEach(i => { if (i.loading === "lazy") i.loading = "eager"; });
+  await Promise.all(imgs.map(i => Promise.race([i.complete ? Promise.resolve() : i.decode().catch(() => {}), sleep(8000)])));
+}
+
+/* ---------- painter ---------- */
+const SKIP_SEL = "details,button,nav,input,select,textarea,script,style,template,.noprint,.pfoot,#lb,#tip,.pdfui,.fittog,.btn3d,.vtog";
+const ATOMIC = "img,svg,figure,tr,li,p,h1,h2,h3,h4,.fig,.kprow,.ub4,.cimg,.fsum,.dvl,.why,.card,.chip,.clist a,.kv span";
+
+class Painter {
+  constructor(doc, page){ this.doc = doc; this.page = page; this.gs = {}; this.imgCache = Painter.imgCache || (Painter.imgCache = new Map()); this.warn = []; }
+  setSlice(top, bottom, shift){ this.top = top; this.bottom = bottom; this.shift = shift; const pr = this.page.getBoundingClientRect(); this.px0 = pr.left; this.py0 = pr.top; }
+  X(x){ return (x - this.px0) * PX; }
+  Y(y){ return (y - this.py0 - this.top + this.shift) * PX; }
+  alpha(a){ a = Math.max(0, Math.min(1, Math.round(a * 100) / 100)); const k = String(a);
+    if (!this.gs[k]) this.gs[k] = new this.doc.GState({ opacity: a, "stroke-opacity": a }); this.doc.setGState(this.gs[k]); }
+  visible(r){ return r.bottom > this.py0 + this.top - .5 && r.top < this.py0 + this.bottom + .5; }
+  async paint(clip){
+    const cs = getComputedStyle(this.page), bg = parseColor(cs.backgroundColor) || [255, 255, 255, 1];
+    this.doc.setFillColor(bg[0], bg[1], bg[2]); this.doc.rect(0, 0, 297, 210, "F");
+    if (clip){ this.doc.saveGraphicsState(); this.doc.rect(0, (this.shift - 2) * PX, 297, (this.bottom - this.top + 4) * PX, null); this.doc.clip(); this.doc.discardPath(); }
+    for (const n of this.page.childNodes) await this.walk(n, 1);
+    this.alpha(1); if (clip) this.doc.restoreGraphicsState();
+  }
+  async walk(n, op){
+    if (n.nodeType === 3) return this.text(n, op);
+    if (n.nodeType !== 1 || n.matches(SKIP_SEL)) return;
+    const cs = getComputedStyle(n); if (cs.display === "none" || cs.visibility === "hidden") return;
+    const o = op * parseFloat(cs.opacity || 1); if (o < .01) return;
+    const r = n.getBoundingClientRect();
+    const tag = n.tagName.toLowerCase();
+    if (cs.display !== "contents" && (r.width || r.height) && !this.visible(r) && cs.position !== "absolute") return;
+    if (cs.display !== "contents") this.box(n, cs, r, o);
+    if (tag === "img") return this.img(n, cs, r, o);
+    if (tag === "svg") return this.svg(n, r, o);
+    if (tag === "canvas") return this.canvas(n, r, o);
+    if (cs.display === "list-item" && cs.listStyleType !== "none") this.bullet(n, cs, r, o);
+    const clip = cs.display !== "contents" && /hidden|clip/.test(cs.overflowX + cs.overflowY) && n !== this.page;
+    if (clip) this.clipBox(r, cs);
+    for (const c of n.childNodes) await this.walk(c, o);
+    if (clip) this.doc.restoreGraphicsState();
+  }
+  rad(cs, r){ return Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2); }
+  clipBox(r, cs){ const d = this.doc, rd = this.rad(cs, r) * PX; d.saveGraphicsState();
+    if (rd > .05) d.roundedRect(this.X(r.left), this.Y(r.top), r.width * PX, r.height * PX, rd, rd, null); else d.rect(this.X(r.left), this.Y(r.top), r.width * PX, r.height * PX, null);
+    d.clip(); d.discardPath(); }
+  fillRect(x, y, w, h, c, o, rd){ if (!c || c[3] * o < .01 || w <= 0 || h <= 0) return; const d = this.doc; this.alpha(c[3] * o); d.setFillColor(c[0], c[1], c[2]);
+    if (rd > .05) d.roundedRect(x, y, w, h, rd, rd, "F"); else d.rect(x, y, w, h, "F"); this.alpha(1); }
+  box(n, cs, r, o){
+    if (!r.width || !r.height) return;
+    const x = this.X(r.left), y = this.Y(r.top), w = r.width * PX, h = r.height * PX, rd = this.rad(cs, r) * PX;
+    this.fillRect(x, y, w, h, parseColor(cs.backgroundColor), o, rd);
+    if (cs.backgroundImage && cs.backgroundImage !== "none") this.gradient(cs.backgroundImage, x, y, w, h, o, rd);
+    const bw = ["Top", "Right", "Bottom", "Left"].map(s => cs[`border${s}Style`] === "none" ? 0 : parseFloat(cs[`border${s}Width`]) || 0);
+    const bc = ["Top", "Right", "Bottom", "Left"].map(s => parseColor(cs[`border${s}Color`]));
+    if (bw.some(v => v > 0)){
+      const same = bw.every(v => v === bw[0]) && bc.every(c => c && bc[0] && c.join() === bc[0].join());
+      if (same && bc[0] && bc[0][3] * o > .01){ const d = this.doc, lw = bw[0] * PX; this.alpha(bc[0][3] * o); d.setDrawColor(bc[0][0], bc[0][1], bc[0][2]); d.setLineWidth(lw);
+        if (rd > .05) d.roundedRect(x + lw / 2, y + lw / 2, w - lw, h - lw, Math.max(0, rd - lw / 2), Math.max(0, rd - lw / 2), "S"); else d.rect(x + lw / 2, y + lw / 2, w - lw, h - lw, "S"); this.alpha(1); }
+      else {
+        const t = bw[0] * PX, rr = bw[1] * PX, b = bw[2] * PX, l = bw[3] * PX;
+        if (t) this.fillRect(x, y, w, t, bc[0], o); if (b) this.fillRect(x, y + h - b, w, b, bc[2], o);
+        if (l) this.fillRect(x, y, l, h, bc[3], o); if (rr) this.fillRect(x + w - rr, y, rr, h, bc[1], o);
+      }
+    }
+    /* empty ::before dots (profile chips) */
+    const bf = getComputedStyle(n, "::before");
+    if (bf.content === '""' && bf.display !== "none"){ const c = parseColor(bf.backgroundColor), bw2 = parseFloat(bf.width) || 0, bh = parseFloat(bf.height) || 0;
+      if (c && bw2 && bh){ const bx = r.left + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0), by = r.top + (r.height - bh) / 2;
+        this.fillRect(this.X(bx), this.Y(by), bw2 * PX, bh * PX, c, o, Math.min(parseFloat(bf.borderTopLeftRadius) || 0, bw2 / 2) * PX); } }
+  }
+  gradient(bgi, x, y, w, h, o, rd){
+    const m = bgi.match(/^(repeating-)?linear-gradient\((.*)\)$/); if (!m) return;
+    const parts = m[2].split(/,(?![^(]*\))/).map(s => s.trim());
+    let ang = 180; if (/deg$/.test(parts[0])){ ang = parseFloat(parts.shift()); } else if (/^to /.test(parts[0])){ const t = parts.shift(); ang = /right/.test(t) ? 90 : /left/.test(t) ? 270 : /top/.test(t) ? 0 : 180; }
+    const stops = parts.map((s, i, a) => { const c = parseColor(s.match(/rgba?\([^)]*\)/) ? s.match(/rgba?\([^)]*\)/)[0] : s); const p = s.match(/([\d.]+)%/); return { c: c || [0, 0, 0, 0], p: p ? parseFloat(p[1]) / 100 : i / Math.max(1, a.length - 1) }; });
+    if (!stops.length) return;
+    if (m[1]){ /* repeating hatch swatch → average colour */ const a = stops[0].c, b = stops[stops.length - 1].c; this.fillRect(x, y, w, h, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 1], o, rd); return; }
+    const at = p => { for (let i = 1; i < stops.length; i++) if (p <= stops[i].p){ const A = stops[i - 1], B = stops[i], t = (p - A.p) / Math.max(1e-6, B.p - A.p); return A.c.map((v, k) => v + (B.c[k] - v) * Math.max(0, Math.min(1, t))); } return stops[stops.length - 1].c; };
+    const N = 48, horiz = Math.round(((ang % 360) + 360) % 360 / 90) % 2 === 1, rev = ang % 360 === 270 || ang % 360 === 0;
+    for (let i = 0; i < N; i++){ const p = (i + .5) / N, c = at(rev ? 1 - p : p);
+      if (horiz) this.fillRect(x + w * i / N, y, w / N + .05, h, c, o); else this.fillRect(x, y + h * i / N, w, h / N + .05, c, o); }
+  }
+  bullet(n, cs, r, o){ const c = parseColor(cs.color); if (!c) return; const fs = parseFloat(cs.fontSize) || 12;
+    const d = this.doc, cx = this.X(r.left - fs * .65), cy = this.Y(r.top + fs * (parseFloat(cs.lineHeight) / fs || 1.4) / 2); this.alpha(c[3] * o); d.setFillColor(c[0], c[1], c[2]); d.circle(cx, cy, fs * .14 * PX, "F"); this.alpha(1); }
+  text(node, op){
+    const t = node.nodeValue; if (!/\S/.test(t)) return;
+    const el = node.parentElement, cs = getComputedStyle(el), c = parseColor(cs.color); if (!c || c[3] * op < .01) return;
+    const fs = parseFloat(cs.fontSize) || 14, d = this.doc, upper = cs.textTransform === "uppercase", ls = parseFloat(cs.letterSpacing) || 0;
+    d.setFont(fontFor(cs.fontWeight)); d.setFontSize(fs * PX / 0.352778); d.setTextColor(c[0], c[1], c[2]); this.alpha(c[3] * op);
+    const rg = document.createRange(), re = /\S+/g, words = []; let m;
+    while ((m = re.exec(t))){
+      rg.setStart(node, m.index); rg.setEnd(node, m.index + m[0].length);
+      const rs = [...rg.getClientRects()].filter(q => q.width > 0); if (rs.length) words.push([m[0], rs[0]]);
+    }
+    words.forEach(([w0, q], i) => {
+      if (!this.visible(q)) return;
+      let w = upper ? w0.replace(/[^Ⴀ-ჿᲐ-Ჿⴀ-⴯]/g, ch => ch.toUpperCase()) : w0;
+      const base = q.top + q.height * ASC / (ASC + DESC), opt = { horizontalScale: 1 };   /* Tz persists in the PDF graphics state — always set it */
+      opt.charSpace = ls ? ls * PX : 0;
+      /* match the browser's measured word width (font-version / kerning differences) */
+      const pw = d.getTextWidth(w) + (ls ? ls * PX * w.length : 0), bw = q.width * PX;
+      if (pw > 0 && Math.abs(bw / pw - 1) > .015) opt.horizontalScale = Math.max(.7, Math.min(1.3, bw / pw));
+      const nx = words[i + 1]; if (nx && Math.abs(nx[1].top - q.top) < 2) w += " ";   /* keeps word breaks when the text is copied */
+      d.text(w, this.X(q.left), this.Y(base), opt);
+    });
+    d.internal.write("0 Tc 100 Tz");   /* reset for svg2pdf text drawn later */
+    rg.detach && rg.detach(); this.alpha(1);
+  }
+  contentBox(n, cs, r){ const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) || 0, pt = parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth) || 0,
+      pr = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth) || 0, pb = parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth) || 0;
+    return { left: r.left + pl, top: r.top + pt, width: r.width - pl - pr, height: r.height - pt - pb }; }
+  fitRects(cs, nw, nh, b){
+    const fit = cs.objectFit || "fill", pos = (cs.objectPosition || "50% 50%").split(" ").map(v => /%$/.test(v) ? parseFloat(v) / 100 : .5);
+    if (fit === "cover"){ const s = Math.max(b.width / nw, b.height / nh), sw = b.width / s, sh = b.height / s;
+      return { sx: (nw - sw) * pos[0], sy: (nh - sh) * (pos[1] ?? .5), sw, sh, dx: b.left, dy: b.top, dw: b.width, dh: b.height }; }
+    if (fit === "contain" || fit === "scale-down"){ let s = Math.min(b.width / nw, b.height / nh); if (fit === "scale-down") s = Math.min(s, 1); const dw = nw * s, dh = nh * s;
+      return { sx: 0, sy: 0, sw: nw, sh: nh, dx: b.left + (b.width - dw) * pos[0], dy: b.top + (b.height - dh) * (pos[1] ?? .5), dw, dh }; }
+    return { sx: 0, sy: 0, sw: nw, sh: nh, dx: b.left, dy: b.top, dw: b.width, dh: b.height };
+  }
+  async source(img){
+    const src = img.getAttribute("src") || "";
+    if (await canvasReadable(img)) return img;
+    const f = await localFile(src); if (!f) return null;
+    try { return await createImageBitmap(f); } catch (e){ return null; }
+  }
+  async img(img, cs, r, o){
+    if (!img.naturalWidth){ try { await img.decode(); } catch (e){} }
+    if (!img.naturalWidth || !r.width || !r.height) return;
+    const src = img.getAttribute("src") || "";
+    if (/\.svg($|[?#])/i.test(src)) return this.svgImg(img, cs, r, o);
+    const b = this.contentBox(img, cs, r), f = this.fitRects(cs, img.naturalWidth, img.naturalHeight, b);
+    const rd = this.rad(cs, r); if (rd > .5) this.clipBox(r, cs);
+    const key = [src, f.sx | 0, f.sy | 0, f.sw | 0, f.sh | 0].join("|");
+    let data = this.imgCache.get(key);
+    if (data === undefined){
+      const s = await this.source(img);
+      if (s){ const sc = Math.min(1, JPEG_MAX / Math.max(f.sw, f.sh)), cw = Math.max(1, Math.round(f.sw * sc)), ch = Math.max(1, Math.round(f.sh * sc));
+        const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cw, ch);
+        x.drawImage(s, f.sx, f.sy, f.sw, f.sh, 0, 0, cw, ch); data = { url: cv.toDataURL("image/jpeg", JPEG_Q), alias: "im" + this.imgCache.size }; cv.width = cv.height = 0;
+        if (s.close) s.close(); }
+      else data = null;
+      this.imgCache.set(key, data);
+    }
+    if (data){ this.alpha(o); this.doc.addImage(data.url, "JPEG", this.X(f.dx), this.Y(f.dy), f.dw * PX, f.dh * PX, data.alias); this.alpha(1); }
+    else { this.warn.push(src); this.fillRect(this.X(b.left), this.Y(b.top), b.width * PX, b.height * PX, [236, 233, 227, 1], 1);
+      const d = this.doc; d.setFont("UG400"); d.setFontSize(8); d.setTextColor(140, 136, 128); d.text("სურათი — იხ. ონლაინ ვერსია", this.X(b.left + b.width / 2), this.Y(b.top + b.height / 2), { align: "center", baseline: "middle" }); }
+    if (rd > .5) this.doc.restoreGraphicsState();
+  }
+  async svgImg(img, cs, r, o){
+    const src = img.getAttribute("src");
+    let txt = null;
+    try { if (location.protocol !== "file:") txt = await (await fetch(src)).text(); } catch (e){}
+    if (!txt){ const f = await localFile(src); if (f) txt = await f.text(); }
+    if (!txt){ this.warn.push(src); return; }
+    const sv = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement; if (!sv || sv.tagName.toLowerCase() !== "svg") return;
+    const b = this.contentBox(img, cs, r), fit = cs.objectFit;
+    const holder = document.createElement("span"); holder.style.cssText = `display:inline-block;width:${b.width}px;height:${b.height}px;vertical-align:top`;
+    const live = document.importNode(sv, true); live.setAttribute("width", b.width); live.setAttribute("height", b.height); live.style.cssText = "display:block;width:100%;height:100%";
+    live.setAttribute("preserveAspectRatio", fit === "cover" ? "xMidYMid slice" : fit === "fill" ? "none" : "xMidYMid meet");
+    holder.appendChild(live); img.replaceWith(holder);
+    try { const rr = live.getBoundingClientRect(); await this.svg(live, rr, o); } finally { holder.replaceWith(img); }
+  }
+  async canvas(cv, r, o){ try { const u = cv.toDataURL("image/jpeg", JPEG_Q); this.alpha(o); this.doc.addImage(u, "JPEG", this.X(r.left), this.Y(r.top), r.width * PX, r.height * PX); this.alpha(1); } catch (e){} }
+  async svg(svg, r, o){
+    if (!r.width || !r.height) return;
+    const clone = prepSvg(svg, r);
+    if (o < 1) clone.setAttribute("opacity", o);
+    this.doc.saveGraphicsState(); this.doc.rect(this.X(r.left), this.Y(r.top), r.width * PX, r.height * PX, null); this.doc.clip(); this.doc.discardPath();
+    try { await this.doc.svg(clone, { x: this.X(r.left), y: this.Y(r.top), width: r.width * PX, height: r.height * PX }); }
+    catch (e){ console.warn("svg2pdf", e); this.warn.push("svg"); }
+    this.doc.restoreGraphicsState();
+  }
+}
+
+/* ---------- SVG → self-contained, styles inlined (computed in place), non-scaling strokes resolved ---------- */
+const SVGPROPS = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "clip-rule"];
+const SHAPES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan"]);
+function refId(v){ const m = v && String(v).match(/url\(["']?#([^"')]+)["']?\)/); return m ? m[1] : null; }
+function prepSvg(orig, r){
+  const clone = orig.cloneNode(true);
+  for (let pass = 0; pass < 6; pass++){
+    const uses = clone.querySelectorAll("use"); if (!uses.length) break;
+    uses.forEach(u => {
+      const id = (u.getAttribute("href") || u.getAttribute("xlink:href") || "").replace(/^#/, ""), ref = id && document.getElementById(id);
+      const g = document.createElementNS(NS, "g");
+      for (const a of u.attributes) if (!/^(href|xlink:href|x|y|width|height)$/.test(a.name)) g.setAttribute(a.name, a.value);
+      const tx = parseFloat(u.getAttribute("x")) || 0, ty = parseFloat(u.getAttribute("y")) || 0;
+      const tr = ((u.getAttribute("transform") || "") + (tx || ty ? ` translate(${tx} ${ty})` : "")).trim(); if (tr) g.setAttribute("transform", tr);
+      if (ref){ const c = ref.cloneNode(true); c.removeAttribute("id");
+        if (c.tagName.toLowerCase() === "symbol"){ while (c.firstChild) g.appendChild(c.firstChild); } else g.appendChild(c); }
+      u.replaceWith(g);
+    });
+  }
+  /* compute styles in the real document context */
+  orig.replaceWith(clone);
+  const els = [clone, ...clone.querySelectorAll("*")], todo = [];
+  try {
+    for (const e of els){
+      const tag = e.tagName.toLowerCase();
+      if (/^(defs|pattern|clippath|mask|marker|lineargradient|radialgradient|stop|style|title|desc|symbol)$/.test(tag) || e.closest("defs,pattern,clipPath,clippath,mask,marker")) continue;
+      const cs = getComputedStyle(e);
+      if (cs.display === "none" || cs.visibility === "hidden"){ todo.push([e, null]); continue; }
+      const at = {};
+      if (e !== clone && parseFloat(cs.opacity) < 1) at.opacity = cs.opacity;
+      if (SHAPES.has(tag)){
+        for (const p of SVGPROPS){ let v = cs.getPropertyValue(p); if (!v) continue; const id = refId(v); if (id) v = `url(#${id})`; at[p] = v; }
+        for (const p of ["fill", "stroke"]){ const c = parseColor(at[p]); if (c){ at[p] = `rgb(${c[0]},${c[1]},${c[2]})`; if (c[3] < 1) at[p + "-opacity"] = String((parseFloat(at[p + "-opacity"]) || 1) * c[3]); } }
+        let sw = parseFloat(cs.strokeWidth) || 0, da = cs.strokeDasharray;
+        if (cs.vectorEffect === "non-scaling-stroke"){ const m = e.getScreenCTM(), k = m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1 : 1;
+          sw /= k; if (da && da !== "none") da = da.split(/[\s,]+/).map(v => parseFloat(v) / k).join(" "); }
+        at["stroke-width"] = String(sw); at["stroke-dasharray"] = da && da !== "none" ? da.replace(/px/g, "") : "none";
+        if (tag === "text"){
+          at["font-size"] = String(parseFloat(cs.fontSize)); at["font-family"] = fontFor(cs.fontWeight); at["font-weight"] = "normal"; at["font-style"] = "normal";
+          at["text-anchor"] = cs.textAnchor || "start";
+          const db = cs.dominantBaseline;
+          if (db && db !== "auto" && db !== "alphabetic"){ try { const bb = e.getBBox(); const y = bb.y + bb.height * ASC / (ASC + DESC);
+              if (!e.querySelector("tspan[y],tspan[dy]")) at.y = String(y); } catch (er){} }
+          if (cs.paintOrder && /^stroke/.test(cs.paintOrder) && at.stroke !== "none") at.__halo = true;
+        }
+      }
+      todo.push([e, at]);
+    }
+  } finally { clone.replaceWith(orig); }
+  for (const [e, at] of todo){
+    if (!at){ e.remove(); continue; }
+    const halo = at.__halo; delete at.__halo;
+    for (const [k, v] of Object.entries(at)) e.setAttribute(k, v);
+    e.removeAttribute("class"); e.removeAttribute("style"); e.removeAttribute("vector-effect"); e.removeAttribute("dominant-baseline"); e.removeAttribute("paint-order");
+    if (halo){ const h = e.cloneNode(true); h.setAttribute("fill", "none"); e.parentNode.insertBefore(h, e); e.setAttribute("stroke", "none"); }
+    else if (e.tagName.toLowerCase() === "text" && at.stroke && at.stroke !== "none" && !(parseFloat(at["stroke-width"]) > 0)) e.setAttribute("stroke", "none");
+  }
+  clone.querySelectorAll("style,title,desc,script,foreignObject").forEach(x => x.remove());
+  /* pull in referenced patterns / clip paths / gradients from the document */
+  let defs = clone.querySelector("defs"); if (!defs){ defs = document.createElementNS(NS, "defs"); clone.insertBefore(defs, clone.firstChild); }
+  const have = new Set([...clone.querySelectorAll("[id]")].map(x => x.id));
+  for (let pass = 0; pass < 4; pass++){
+    const need = new Set();
+    clone.querySelectorAll("*").forEach(x => { for (const a of ["fill", "stroke", "clip-path", "mask", "marker-start", "marker-mid", "marker-end", "filter"]){ const id = refId(x.getAttribute(a)); if (id && !have.has(id)) need.add(id); }
+      const h = (x.getAttribute("href") || x.getAttribute("xlink:href") || "").replace(/^#/, ""); if (h && x.tagName.toLowerCase() !== "a" && !have.has(h) && document.getElementById(h)) need.add(h); });
+    if (!need.size) break;
+    need.forEach(id => { const src = document.getElementById(id); if (src){ defs.appendChild(src.cloneNode(true)); have.add(id); } });
+  }
+  clone.setAttribute("width", r.width); clone.setAttribute("height", r.height);
+  clone.removeAttribute("class"); clone.removeAttribute("style");
+  if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
+  return clone;
+}
+
+/* ---------- pagination: split tall pages at block boundaries ---------- */
+function slicesOf(page){
+  const pr = page.getBoundingClientRect(), H = Math.max(page.scrollHeight, pr.height);
+  if (H <= PAGE_H + 2) return [[0, PAGE_H, 0]];
+  const iv = [...page.querySelectorAll(ATOMIC)].filter(e => !e.closest(SKIP_SEL) && e.offsetParent !== null)
+    .map(e => { const r = e.getBoundingClientRect(); return [r.top - pr.top, r.bottom - pr.top]; }).filter(v => v[1] - v[0] < PAGE_H - FOOT_H - PAD_TOP);
+  const inside = y => iv.some(([a, b]) => a < y - .5 && b > y + .5);
+  const out = []; let start = 0, first = true;
+  while (start < H - 4){
+    const shift = first ? 0 : PAD_TOP, limit = start + (PAGE_H - FOOT_H - shift);
+    if (limit >= H - 2){ out.push([start, H, shift]); break; }
+    const cand = [limit, ...iv.flatMap(v => v)].filter(y => y <= limit && y > start + 120).sort((a, b) => b - a);
+    const cut = cand.find(y => !inside(y)) ?? limit;
+    out.push([start, cut, shift]); start = cut; first = false;
+  }
+  return out;
+}
+
+/* ---------- build one PDF from pages ---------- */
+function footer(doc, i, n){
+  doc.setDrawColor(226, 223, 216); doc.setLineWidth(.26); doc.line(44 * PX, 210 - 22 * PX, 297 - 44 * PX, 210 - 22 * PX);
+  doc.setFont("UG400"); doc.setFontSize(10 * PX / 0.352778); doc.setTextColor(154, 152, 146);
+  doc.text(`${PROJECT} · arci.ge · ${today().ge}`, 44 * PX, 210 - 9 * PX);
+  if (n > 1) doc.text(`${i} / ${n}`, 297 - 44 * PX, 210 - 9 * PX, { align: "right" });
+}
+async function renderPages(pages, prog){
+  const doc = newDoc(); let first = true; const warn = [];
+  const plan = pages.map(p => ({ p, sl: slicesOf(p) })), total = plan.reduce((s, x) => s + x.sl.length, 0); let no = 0;
+  for (let i = 0; i < plan.length; i++){
+    prog && prog(i + 1, plan.length);
+    await nextFrame();
+    for (const [top, bottom, shift] of plan[i].sl){
+      if (!first) doc.addPage("a4", "landscape"); first = false; no++;
+      const P = new Painter(doc, plan[i].p); P.setSlice(top, bottom, shift);
+      await P.paint(plan[i].sl.length > 1);
+      footer(doc, no, total); warn.push(...P.warn);
+    }
+  }
+  return { doc, warn };
+}
+
+/* ---------- jobs + UI ---------- */
+let busy = false;
+const ov = document.createElement("div"); ov.className = "pdfov pdfui"; ov.hidden = true; ov.setAttribute("role", "status"); ov.setAttribute("aria-live", "polite");
+ov.innerHTML = `<div class="pdfov-in"><b>PDF</b><span id="pdfovt">მზადდება…</span><i><s id="pdfovb"></s></i></div>`; document.body.appendChild(ov);
+const prog = (i, n) => { document.getElementById("pdfovt").textContent = `მზადდება ${i} / ${n}`; document.getElementById("pdfovb").style.width = Math.round(i / n * 100) + "%"; };
+async function run(pages, mode){
+  if (busy || !pages.length) return; busy = true;
+  pages = [...new Set(pages)].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);   /* catalog order */
+  try {
+    await loadLibs(); if (mode === "zip") await loadZip();
+    if (location.protocol === "file:" && pages.some(p => p.querySelector("img"))){
+      const probe = pages.map(p => p.querySelector("img")).find(Boolean); if (probe) probe.loading = "eager"; if (probe && !probe.naturalWidth){ try { await probe.decode(); } catch (e){} }
+      if (probe && !(await canvasReadable(probe))) await ensureDir();
+    }
+    ov.hidden = false; prog(0, pages.length); await nextFrame();
+    captureOn(); await nextFrame(); await loadImages(pages); await nextFrame();
+    const warn = [];
+    if (mode === "zip"){
+      const zip = new window.JSZip(), used = {};
+      for (let i = 0; i < pages.length; i++){
+        prog(i + 1, pages.length);
+        const r = await renderPages([pages[i]]); warn.push(...r.warn);
+        let nm = fileName(pageCode(pages[i])); if (used[nm]){ used[nm]++; nm = nm.replace(/\.pdf$/, `-${used[nm]}.pdf`); } else used[nm] = 1;
+        zip.file(nm, r.doc.output("arraybuffer"));
+      }
+      captureOff();
+      download(await zip.generateAsync({ type: "blob", compression: "STORE" }), fileName(`${pages.length}-gverdi`, "zip"));
+    } else {
+      const r = await renderPages(pages, prog); warn.push(...r.warn);
+      captureOff();
+      download(r.doc.output("blob"), fileName(pages.length === 1 ? pageCode(pages[0]) : `${pages.length}-gverdi`));
+    }
+    if (warn.length){ const n = new Set(warn.filter(w => w !== "svg")).size; if (n) setTimeout(() => alert(`PDF შეიქმნა, მაგრამ ${n} სურათი ვერ ჩაიდო (ნაცრისფერი ადგილი).${location.protocol === "file:" ? " ლოკალურ ფაილში საჭიროა საქაღალდის არჩევა." : ""}`), 50); }
+  } catch (e){ console.error(e); captureOff(); alert("PDF ვერ შეიქმნა: " + (e && e.message || e)); }
+  finally { ov.hidden = true; busy = false; Painter.imgCache = null; }
+}
+window.catalogPdf = { run, pageCode, slicesOf };   /* also used by the automated check */
+
+/* single-page buttons */
+document.querySelectorAll("section.page").forEach(pg => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "pdfbtn pdfui noprint"; b.textContent = "⬇ PDF";
+  b.title = "ამ გვერდის ჩამოტვირთვა PDF-ად"; b.setAttribute("aria-label", "ამ გვერდის ჩამოტვირთვა PDF-ად");
+  const ft = [...pg.children].find(c => c.classList && c.classList.contains("fittog")); if (ft) b.style.right = (44 + ft.offsetWidth + 8) + "px";
+  pg.appendChild(b);
+  const l = document.createElement("label"); l.className = "pdfchk pdfui noprint"; l.innerHTML = `<input type="checkbox" aria-label="გვერდის არჩევა PDF-ისთვის">`; pg.appendChild(l);
+});
+document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest(".pdfbtn"); if (!b) return; ev.preventDefault(); run([b.closest("section.page")], "one"); });
+
+/* selection mode */
+const allPages = () => [...document.querySelectorAll("section.page")];
+const bar = document.createElement("div"); bar.className = "pdfbar pdfui noprint"; bar.hidden = true; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "გვერდების არჩევა PDF-ისთვის");
+bar.innerHTML = `<div class="pdfbar-r"><b id="pdfcnt">არჩეულია: 0</b>
+  <button type="button" data-a="one" class="pri">ჩამოტვირთვა ერთ PDF-ად</button><button type="button" data-a="zip">ცალ-ცალკე (ZIP)</button><button type="button" data-a="x">გაუქმება</button></div>
+  <div class="pdfbar-r chips"><span>სწრაფი არჩევა:</span><button type="button" data-q="sec">მიმდინარე სექცია</button><button type="button" data-q="off">ყველა ოფისი</button><button type="button" data-q="combo">ყველა კომბინაცია</button><button type="button" data-q="comm">კომერციული</button><button type="button" data-q="none">გასუფთავება</button></div>`;
+document.body.appendChild(bar);
+const selected = () => allPages().filter(p => { const c = p.querySelector(".pdfchk input"); return c && c.checked; });
+function upd(){ const n = selected().length; document.getElementById("pdfcnt").textContent = `არჩეულია: ${n}`; bar.querySelectorAll("[data-a=one],[data-a=zip]").forEach(b => b.disabled = !n);
+  allPages().forEach(p => p.classList.toggle("pdf-on", !!(p.querySelector(".pdfchk input") || {}).checked)); }
+function selMode(on){ document.body.classList.toggle("pdfsel", on); bar.hidden = !on; if (!on) allPages().forEach(p => { const c = p.querySelector(".pdfchk input"); if (c) c.checked = false; }); upd(); }
+function curSection(){ const a = document.querySelector("#nav li a.on"); if (a) return a.dataset.s;
+  const p = allPages().find(p => p.getBoundingClientRect().bottom > 80); return p ? p.dataset.sec : ""; }
+const QUICK = { sec: p => p.dataset.sec === curSection(), off: p => /^u-O-/.test(p.id), combo: p => p.dataset.sec === "combos" && /^o-/.test(p.id), comm: p => p.dataset.sec === "commercial" };
+bar.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.q){ const ps = b.dataset.q === "none" ? allPages() : allPages().filter(QUICK[b.dataset.q]);
+    const on = b.dataset.q !== "none" && !ps.every(p => p.querySelector(".pdfchk input").checked);
+    ps.forEach(p => p.querySelector(".pdfchk input").checked = on); upd(); return; }
+  if (b.dataset.a === "x") selMode(false); else run(selected(), b.dataset.a); });
+document.addEventListener("change", ev => { if (ev.target.closest && ev.target.closest(".pdfchk")) upd(); });
+{ const foot = document.querySelector("#nav .foot"), pb = foot && foot.querySelector("button");
+  if (pb){ const b = document.createElement("button"); b.type = "button"; b.className = "pdfselbtn"; b.textContent = "გვერდების არჩევა"; b.setAttribute("aria-pressed", "false");
+    pb.after(b); b.addEventListener("click", () => { const on = !document.body.classList.contains("pdfsel"); selMode(on); b.setAttribute("aria-pressed", String(on)); }); } }
+})();
+</script>
 </body>
 </html>

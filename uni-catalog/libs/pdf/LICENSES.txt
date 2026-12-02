@@ -1,0 +1,5 @@
+jsPDF 2.5.2 — MIT — https://github.com/parallax/jsPDF
+svg2pdf.js 2.2.4 — MIT — https://github.com/yWorks/svg2pdf.js
+JSZip 3.10.1 — MIT (dual MIT/GPLv3) — https://github.com/Stuk/jszip
+unigeo-fonts.js — merged subset of Noto Sans Georgian and Noto Sans (SIL Open Font License 1.1, notofonts)
+                  and DejaVu Sans symbols (Bitstream Vera / DejaVu licence)
