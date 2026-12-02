@@ -766,6 +766,35 @@ a{color:inherit}
 .search input::placeholder{color:#8B8984}
 .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%)}
 .search .msg{font-size:11px;color:#FF8A80;margin-top:4px;min-height:14px}
+.qres{position:absolute;left:0;top:calc(100% + 4px);width:min(480px,calc(100vw - 24px));max-height:calc(100vh - 150px);display:flex;flex-direction:column;background:#232324;color:#fff;border:1px solid #444;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:60;font-size:12.5px;overflow:hidden}
+.qres[hidden]{display:none}
+.qres .qh{display:flex;align-items:center;gap:8px;padding:9px 12px 6px}.qres .qh b{font-size:13px}.qres .qh .qcount{color:#B6B4AE;margin-left:auto;font-size:11.5px}
+.qres .qx{all:unset;cursor:pointer;padding:0 4px;font-size:17px;line-height:1;color:#B6B4AE}.qres .qx:hover{color:#fff}
+.qres .qch{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 8px;border-bottom:1px solid #3A3A3C}
+.qres .qch button{all:unset;cursor:pointer;padding:3px 9px;border:1px solid #555;border-radius:99px;font-size:11.5px;white-space:nowrap}
+.qres .qch button span{color:#9A9893;margin-left:3px}.qres .qch i{width:1px;background:#444;margin:0 2px}
+.qres .qch button.on{background:#fff;color:#232324;border-color:#fff}.qres .qch button.on span{color:var(--red)}
+.qres .qch button[disabled]{opacity:.35;cursor:default}
+.qres .qn{padding:7px 12px 2px;color:#FFB4A8;font-size:11.5px}
+.qres ul{list-style:none;margin:0;padding:4px 0;overflow:auto;flex:1;min-height:0}
+.qres li{display:grid;grid-template-columns:74px 104px 1fr auto 66px;gap:8px;align-items:baseline;padding:6px 12px;cursor:pointer}
+.qres li:hover,.qres li.act{background:#3A3A3C}.qres li.act{box-shadow:inset 3px 0 0 var(--red)}
+.qres .qc{white-space:nowrap}.qres .qt{color:#C9C7C2;font-size:11.5px;white-space:nowrap}.qres .qt i{display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:1px;background:currentColor}
+.qres .qt-comm i{color:#FF6B60;transform:rotate(45deg) scale(.85)}.qres .qt-off i{color:#A9B8C3}.qres .qt-combo i{color:transparent;border:1.5px solid #E8C46A;box-shadow:3px -3px 0 -1.5px #232324,3px -3px 0 0 #E8C46A;width:7px;height:7px}
+.qres .qf{color:#9A9893;font-size:11px}.qres .qm2{text-align:right;white-space:nowrap}.qres .qd{text-align:right;color:#9A9893;font-size:11px;white-space:nowrap}
+.qres .qa{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid #3A3A3C;align-items:center}
+.qres .qa button{all:unset;cursor:pointer;padding:5px 10px;border:1px solid #555;border-radius:99px;font-size:11.5px}.qres .qa button:hover{border-color:#fff}
+.qres .qa button.pri{background:var(--red);border-color:var(--red);font-weight:700}.qres .qa button[disabled]{opacity:.4;cursor:default}
+.qres .qs{color:#B6B4AE;font-size:11px;width:100%}
+.qres button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.u.qhl .ur{fill:var(--red)!important}
+body.qhlon svg.plan .u:not(.qhl) .ur{fill:#E2DED6!important}body.qhlon svg.plan .u:not(.qhl) rect:not(.ur){opacity:0}body.qhlon svg.plan .ul:not(.qhl) text{fill:#55626D}
+.qpill{position:fixed;left:244px;bottom:16px;z-index:50;display:flex;gap:10px;align-items:center;background:#232324;color:#fff;border-radius:99px;padding:6px 6px 6px 14px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.qpill[hidden]{display:none}.qpill i{display:inline-block;width:9px;height:9px;background:var(--red);border-radius:2px}
+.qpill button{all:unset;cursor:pointer;padding:4px 10px;border-radius:99px;border:1px solid #555;font-size:11.5px}.qpill button:hover{border-color:#fff}.qpill button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:860px){.qpill{left:12px}}
+.page.qflash{animation:qflash 2.2s ease-out}
+@keyframes qflash{0%,45%{box-shadow:0 0 0 5px var(--red)}100%{box-shadow:0 0 0 0 rgba(226,35,26,0)}}
 #nav .foot{margin-top:auto;font-size:11px;color:#8B8984}
 #nav .foot button{all:unset;cursor:pointer;display:block;margin-top:8px;padding:7px 10px;border:1px solid #555;border-radius:6px;color:#fff;text-align:center}
 #nav .foot button:hover{border-color:#fff}
@@ -1222,7 +1251,7 @@ tr.sumrow td{border-top:2px solid var(--red);font-weight:800;border-bottom:0}
   <div class="brand"><i></i>უნივერსიტეტის ქუჩა<small>საიჯარო კატალოგი</small></div>
   <div class="search">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9A9893" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-    <input id="q" list="ids" placeholder="ფართის ნომერი, მაგ. C-10" autocomplete="off" aria-label="ფართის ძიება">
+    <input id="q" list="ids" placeholder="ნომერი ან ფართი, მაგ. C-12 ან 500" autocomplete="off" aria-label="ფართის ძიება">
     <datalist id="ids"></datalist>
     <div class="msg" id="qmsg"></div>
   </div>
@@ -3006,9 +3035,101 @@ document.addEventListener("click", ev => {
 const dl = document.getElementById("ids"); dl.innerHTML = [...DATA.units, ...STRIP].map(u => `<option value="${u.id}">`).join("");
 const q = document.getElementById("q"), qm = document.getElementById("qmsg");
 function go(){ let v = q.value.trim().replace(/^[ბbB]\s*([1-4])\s*[-–·.]?\s*[ცcC]\s*-?\s*([1-4])$/, "B$1-C$2").replace(/^ც/, "C").replace(/^ო/, "O").toUpperCase().replace(/\s+/g, "").replace(/^([CO])(\d)/, "$1-$2");
-  if (U[v]){ location.hash = "u-" + v; qm.textContent = ""; } else if (v) qm.textContent = "ასეთი ფართი არ მოიძებნა"; }
-q.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
-q.addEventListener("change", go);
+  if (U[v]){ qHide(); location.hash = "u-" + v; qm.textContent = ""; return; }
+  const c = QCOMBOS.find(x => x.id.toUpperCase() === v || x.id.toUpperCase().replace(/-/g, "") === v.replace(/-/g, ""));
+  if (c && document.getElementById("o-" + c.id)){ qHide(); location.hash = "o-" + c.id; qm.textContent = ""; return; }
+  const a = parseArea(q.value);
+  if (a){ qm.textContent = ""; qSearch(a); } else if (v) qm.textContent = "ასეთი ფართი არ მოიძებნა"; }
+
+/* area search (m²): "500" = ±10 %, "500±50", "500 ±20%", "400-600", ">1000", "1000+", "<150"; მ2 / მ² / m2 accepted */
+const QCOMBOS = [...DATA.combos.commercial, ...OC, ...SC];
+const QTY = { comm: ["", "კომერციული"], off: ["", "ოფისი"], combo: ["", "კომბინაცია"] };
+const QITEMS = [
+  ...DATA.units.map(u => ({ code: u.id, t: u.floor === 1 ? "comm" : "off", fl: [u.floor], m2: u.m2, href: "u-" + u.id, units: [u.id], sub: "" })),
+  ...STRIP.map(u => ({ code: sName(u.id), t: "comm", fl: [1], m2: u.m2, href: "u-" + u.id, units: [u.id], sub: "კომერციული ზოლი B1–B4" })),
+  ...QCOMBOS.map(c => ({ code: c.id, t: "combo", fl: [...new Set(c.units.map(id => U[id].floor))].sort((a, b) => a - b), m2: sum(c.units), href: "o-" + c.id, units: c.units, sub: `${c.name} · ${c.units.map(sName).join(" + ")}` }))
+].filter(x => document.getElementById(x.href));
+function parseArea(s){
+  let t = s.toLowerCase().replace(/(?:მ|m)\s*[2²]/g, "").trim();
+  t = t.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(/,/g, ".").replace(/(\d)\s+(?=\d{3}(?!\d))/g, "$1").replace(/\s+/g, "");
+  const N = "(\\d+(?:\\.\\d+)?)", R = p => t.match(new RegExp("^" + p + "$"));
+  let m;
+  if ((m = R(N))){ const n = +m[1]; if (!n) return null; return { lo: r1(n * .9), hi: r1(n * 1.1), tg: n, lab: `${fmt(n)} მ² ± 10%` }; }
+  if ((m = R(N + "(?:±|\\+-|\\+/-)" + N + "(%)?"))){ const n = +m[1], d = m[3] ? n * m[2] / 100 : +m[2]; return { lo: r1(n - d), hi: r1(n + d), tg: n, lab: `${fmt(n)} მ² ± ${m[3] ? m[2] + "%" : fmt(d) + " მ²"}` }; }
+  if ((m = R(N + "[-–—]" + N))){ const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]); return { lo: a, hi: b, tg: (a + b) / 2, lab: `${fmt(a)}–${fmt(b)} მ²` }; }
+  if ((m = R("(?:>=|≥|>)" + N)) || (m = R(N + "\\+"))){ const n = +m[1]; return { lo: n, hi: Infinity, tg: n, lab: `${fmt(n)} მ² და მეტი` }; }
+  if ((m = R("(?:<=|≤|<)" + N))){ const n = +m[1]; return { lo: 0, hi: n, tg: n, lab: `${fmt(n)} მ²-მდე` }; }
+  return null;
+}
+const QS = { q: null, res: [], none: false, t: "", f: 0, act: -1, val: null, hl: 0 };
+const qp = document.createElement("div"); qp.id = "qres"; qp.className = "qres noprint"; qp.hidden = true;
+qp.setAttribute("role", "dialog"); qp.setAttribute("aria-label", "ძიება ფართით");
+q.closest(".search").appendChild(qp); q.setAttribute("aria-controls", "qlist"); q.setAttribute("aria-autocomplete", "list");
+const qDist = x => Math.abs(x.m2 - QS.q.tg);
+function qSearch(a){
+  if (!QS.q || QS.q.lab !== a.lab){ QS.t = ""; QS.f = 0; }
+  QS.q = a; QS.val = q.value; QS.act = -1;
+  const hit = QITEMS.filter(x => x.m2 >= a.lo - 1e-9 && x.m2 <= a.hi + 1e-9), ord = (x, y) => qDist(x) - qDist(y) || x.m2 - y.m2;
+  QS.none = !hit.length; QS.res = (QS.none ? QITEMS.slice().sort(ord).slice(0, 5) : hit.sort(ord));
+  qRender(); qp.hidden = false; q.setAttribute("aria-expanded", "true");
+}
+const qVisible = () => QS.res.filter(x => (!QS.t || x.t === QS.t) && (!QS.f || x.fl.includes(QS.f)));
+function qDiff(x){ const d = r1(x.m2 - QS.q.tg); return Math.abs(d) < .05 ? "±0" : (d > 0 ? "+" : "−") + fmt(Math.abs(d)) + " მ²"; }
+function qRender(){
+  const all = QS.res, vis = qVisible(), n = f => all.filter(f).length;
+  const tch = (v, l, c) => `<button type="button" data-t="${v}" class="${QS.t === v && (v || !QS.f) ? "on" : ""}" aria-pressed="${QS.t === v && (v || !QS.f)}" ${c ? "" : "disabled"}>${l}<span>${c}</span></button>`;
+  const fch = f => { const c = n(x => x.fl.includes(f)); return `<button type="button" data-f="${f}" class="${QS.f === f ? "on" : ""}" aria-pressed="${QS.f === f}" ${c ? "" : "disabled"}>${LVX(f)}<span>${c}</span></button>`; };
+  qp.innerHTML = `<div class="qh"><b>${QS.q.lab}</b><span class="qcount">${QS.none ? "0 შედეგი" : vis.length + (vis.length !== all.length ? " / " + all.length : "") + " შედეგი"}</span><button type="button" class="qx" aria-label="დახურვა" title="დახურვა (Esc)">×</button></div>
+    <div class="qch" role="group" aria-label="ფილტრი">${tch("", "ყველა", all.length)}${tch("off", "ოფისი", n(x => x.t === "off"))}${tch("comm", "კომერციული", n(x => x.t === "comm"))}${tch("combo", "კომბინაცია", n(x => x.t === "combo"))}<i></i>${[1, 2, 3, 4].map(fch).join("")}</div>
+    ${QS.none ? `<div class="qn">ზუსტი შესაბამისობა არ არის — უახლოესი ვარიანტები:</div>` : ""}
+    <ul id="qlist" role="listbox" aria-label="შედეგები">${vis.map((x, i) => `<li role="option" id="qo-${i}" data-i="${i}" class="${i === QS.act ? "act" : ""}" aria-selected="${i === QS.act}" title="${x.sub}"><b class="qc">${x.code}</b><span class="qt qt-${x.t}"><i aria-hidden="true">${QTY[x.t][0]}</i>${QTY[x.t][1]}</span><span class="qf">${x.fl.map(LVX).join(" / ")}</span><b class="qm2">${fmt(x.m2)} მ²</b><span class="qd">${qDiff(x)}</span></li>`).join("")}</ul>
+    <div class="qa"><button type="button" data-a="hl" ${vis.length ? "" : "disabled"}>აჩვენე გეგმებზე</button><button type="button" data-a="clr" ${QS.hl ? "" : "disabled"}>გასუფთავება</button><button type="button" data-a="pdf" class="pri" ${vis.length ? "" : "disabled"}>⬇ შედეგების PDF</button>${QS.hl ? `<span class="qs">გეგმებზე მონიშნულია ${QS.hl} ფართი</span>` : ""}</div>`;
+  if (QS.act >= 0){ q.setAttribute("aria-activedescendant", "qo-" + QS.act); const li = qp.querySelector("li.act"); if (li) li.scrollIntoView({ block: "nearest" }); }
+  else q.removeAttribute("aria-activedescendant");
+}
+function qHide(){ if (qp.hidden) return; qp.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); }
+function qOpen(x){
+  const el = document.getElementById(x.href); if (!el) return;
+  qHide(); history.pushState(null, "", "#" + x.href); openDetFor("#" + x.href);
+  el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  el.classList.remove("qflash"); void el.offsetWidth; el.classList.add("qflash"); setTimeout(() => el.classList.remove("qflash"), 2400);
+}
+const qpill = document.createElement("div"); qpill.className = "qpill noprint"; qpill.hidden = true; qpill.setAttribute("role", "status");
+document.body.appendChild(qpill);
+qpill.addEventListener("click", ev => { if (ev.target.closest("button")){ qMark(false); if (!qp.hidden) qRender(); } });
+function qMark(on){
+  document.querySelectorAll(".qhl").forEach(g => g.classList.remove("qhl")); QS.hl = 0; document.body.classList.toggle("qhlon", !!on); qpill.hidden = !on; if (!on) return;
+  const ids = new Set(qVisible().flatMap(x => x.units));
+  document.querySelectorAll("svg.plan .u[data-id], svg.plan .ul[data-id]").forEach(g => { if (ids.has(g.dataset.id)) g.classList.add("qhl"); });
+  QS.hl = ids.size;
+  qpill.innerHTML = `<i aria-hidden="true"></i><span>გეგმებზე: <b>${QS.q.lab}</b> · ${QS.hl} ფართი</span><button type="button">გასუფთავება</button>`;
+}
+qp.addEventListener("mousedown", ev => { if (ev.target.closest("button, li")) ev.preventDefault(); });
+qp.addEventListener("click", ev => {
+  const b = ev.target.closest("button");
+  if (b){
+    if (b.classList.contains("qx")){ qHide(); q.focus(); return; }
+    if (b.dataset.t !== undefined){ QS.t = b.dataset.t; if (!QS.t) QS.f = 0; QS.act = -1; if (QS.hl) qMark(true); qRender(); return; }
+    if (b.dataset.f){ const f = +b.dataset.f; QS.f = QS.f === f ? 0 : f; QS.act = -1; if (QS.hl) qMark(true); qRender(); return; }
+    if (b.dataset.a === "hl"){ qMark(true); qRender(); return; }
+    if (b.dataset.a === "clr"){ qMark(false); qRender(); return; }
+    if (b.dataset.a === "pdf"){ const ps = [...new Set(qVisible().map(x => document.getElementById(x.href)).filter(Boolean))];
+      if (window.catalogPdf && window.catalogPdf.select){ qHide(); window.catalogPdf.select(ps); } return; }
+  }
+  const li = ev.target.closest("li[data-i]"); if (li) qOpen(qVisible()[+li.dataset.i]);
+});
+qp.addEventListener("keydown", ev => { if (ev.key === "Escape"){ ev.stopPropagation(); qHide(); q.focus(); } });
+q.addEventListener("input", () => { qm.textContent = ""; const a = parseArea(q.value); if (a) qSearch(a); else qHide(); });
+q.addEventListener("focus", () => { const a = parseArea(q.value); if (a && qp.hidden) qSearch(a); });
+q.addEventListener("keydown", e => {
+  const open = !qp.hidden, vis = open ? qVisible() : [];
+  if (e.key === "Escape" && open){ e.preventDefault(); e.stopPropagation(); qHide(); return; }
+  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open && vis.length){ e.preventDefault();
+    QS.act = e.key === "ArrowDown" ? (QS.act + 1) % vis.length : (QS.act <= 0 ? vis.length - 1 : QS.act - 1); qRender(); return; }
+  if (e.key === "Enter"){ e.preventDefault(); if (open && QS.act >= 0 && vis[QS.act]){ qOpen(vis[QS.act]); QS.val = q.value; } else go(); }
+});
+q.addEventListener("change", () => { if (QS.val === q.value && parseArea(q.value)) return; go(); });
+document.addEventListener("click", ev => { if (!qp.hidden && ev.target.isConnected && ev.target.closest && !ev.target.closest(".search")) qHide(); });
 
 /* summary table */
 const rows = [
@@ -3563,6 +3684,9 @@ document.addEventListener("change", ev => { if (ev.target.closest && ev.target.c
 { const foot = document.querySelector("#nav .foot"), pb = foot && foot.querySelector("button");
   if (pb){ const b = document.createElement("button"); b.type = "button"; b.className = "pdfselbtn"; b.textContent = "გვერდების არჩევა"; b.setAttribute("aria-pressed", "false");
     pb.after(b); b.addEventListener("click", () => { const on = !document.body.classList.contains("pdfsel"); selMode(on); b.setAttribute("aria-pressed", String(on)); }); } }
+/* pre-filled selection (area search → "⬇ შედეგების PDF") */
+window.catalogPdf.select = ps => { selMode(true); allPages().forEach(p => { const c = p.querySelector(".pdfchk input"); if (c) c.checked = ps.includes(p); }); upd();
+  const sb = document.querySelector("#nav .pdfselbtn"); if (sb) sb.setAttribute("aria-pressed", "true"); };
 })();
 </script>
 </body>
