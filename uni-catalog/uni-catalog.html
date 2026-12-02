@@ -211,7 +211,14 @@ const DATA = {
       { id: "M-2", type: "mixed", name: "K1 · დიდი + მცირე · +8.00",  units: ["O-8", "O-7"] },
       { id: "M-3", type: "mixed", name: "K4 · დიდი + მცირე · +4.00",  units: ["O-5", "O-6"] },
       { id: "M-4", type: "mixed", name: "K4 · დიდი + მცირე · +8.00",  units: ["O-11", "O-12"] },
-      { id: "M-5", type: "mixed", name: "K4 · დიდი + მცირე · +12.00", units: ["O-16", "O-17"] }
+      { id: "M-5", type: "mixed", name: "K4 · დიდი + მცირე · +12.00", units: ["O-16", "O-17"] },
+      /* დიდი ვერტიკალური კომბინაციები ≈2 000 მ² (1 800–2 300). ჯამები — ყოველთვის DATA-დან (sum).
+         halls: სართული → საერთო ბირთვის ჰოლი, რომლითაც ერთ სართულზე ფართები უკავშირდება (ჯამში არ შედის);
+         link: "wall" — მეზობელი ფართები საერთო კედლით; prev: შერჩევის ცხრილის კოდი (02.12.2026) */
+      { id: "V2-1", type: "stack", group: "big", name: "ვერტიკალი K2–K3 · საერთო კედლით", core: "K2", units: ["O-9", "O-10", "O-14", "O-15"], halls: {}, link: "wall", prev: "V2-1" },
+      { id: "V2-2", type: "stack", group: "big", name: "დასავლეთი ფრთა + K1–K2 · 3 სართული", core: "K1", units: ["O-1", "O-2", "O-7", "O-8", "O-13"], halls: { 2: ["K1"], 3: ["K1"] }, prev: "V2-5" },
+      { id: "V2-3", type: "stack", group: "big", name: "K3–K4 · 3 სართული + აღმ. ფრთა +4.00 / +8.00", core: "K4", units: ["O-5", "O-6", "O-11", "O-12", "O-16"], halls: { 2: ["K4"], 3: ["K4"] }, prev: "V2-6" },
+      { id: "V2-4", type: "stack", group: "big", name: "K3–K4 + აღმოსავლეთი ფრთა · 3 სართული", core: "K4", units: ["O-5", "O-6", "O-11", "O-12", "O-16", "O-17"], halls: { 2: ["K4"], 3: ["K4"], 4: ["K4"] }, prev: "V2-4" }
     ]
   },
   /* სანიმუშო მოწყობის კონცეფციები (University_Office_Three_Options_With_Renders.pdf).
@@ -645,6 +652,34 @@ const DATA = {
       { src: "images/O-10_montage.jpg", type: "office_open", origin: "mine" },
       { src: "images/analog/office_lounge_01.jpg", type: "office_kitchen_lounge", origin: "analog" },
       { src: "images/O-11_montage.jpg", type: "office_open", origin: "mine" }
+    ],
+    "V2-1": [
+      { src: "images/concepts/O-9_O-10 office dollhouse cutaway.png", type: "office_aerial_dollhouse", origin: "mine", unit: "O-9+O-10" },
+      { src: "images/O-14_montage.jpg", type: "office_open", origin: "mine" },
+      { src: "images/Modern glass-walled meeting room-2.png", type: "office_meeting", origin: "mine" },
+      { src: "images/Oak Kitchen Opens to Office.png", type: "office_kitchen_lounge", origin: "mine" },
+      { src: "images/analog/office_stair_01.jpg", type: "office_stair", origin: "analog" }
+    ],
+    "V2-2": [
+      { src: "images/concepts/O-7-8_open.jpg", type: "office_open", origin: "mine", unit: "O-7+O-8" },
+      { src: "images/concepts/O-7-8_conference.jpg", type: "office_meeting", origin: "mine", unit: "O-7+O-8" },
+      { src: "images/concepts/O-7-8_reception.jpg", type: "office_reception", origin: "mine", unit: "O-7+O-8" },
+      { src: "images/concepts/O-7-8_kitchen.jpg", type: "office_kitchen_lounge", origin: "mine", unit: "O-7+O-8" },
+      { src: "images/analog/office_atrium_01.jpg", type: "office_stair", origin: "analog" }
+    ],
+    "V2-3": [
+      { src: "images/O-11_montage.jpg", type: "office_open", origin: "mine" },
+      { src: "images/Twelve-seat oak meeting room-5.png", type: "office_meeting", origin: "mine" },
+      { src: "images/Daylit Tbilisi Office Reception.png", type: "office_reception", origin: "mine" },
+      { src: "images/Sunlit Office Kitchen Lounge-4.png", type: "office_kitchen_lounge", origin: "mine" },
+      { src: "images/analog/office_stair_02.jpg", type: "office_stair", origin: "analog" }
+    ],
+    "V2-4": [
+      { src: "images/Eastward sightline through concrete workspaces.png", type: "office_open", origin: "mine" },
+      { src: "images/Wide conference room with twenty chairs.png", type: "office_meeting", origin: "mine" },
+      { src: "images/Warm oak reception and glass meeting room.png", type: "office_reception", origin: "mine" },
+      { src: "images/Sunlit concrete kitchen with terracotta chairs.png", type: "office_kitchen_lounge", origin: "mine" },
+      { src: "images/analog/office_atrium_02.jpg", type: "office_stair", origin: "analog" }
     ]
   },
   analogCredits: {"office_open_01": "Coworking Macherzentrum Toggenburg", "office_open_02": "Petr", "office_open_03": "Lotus Design N Print", "office_lounge_01": "Petr", "office_lounge_02": "Aalo Lens", "office_reception_01": "Aalo Lens", "office_reception_02": "Aalo Lens", "office_kitchen_01": "Petr", "office_kitchen_02": "Nastuh Abootalebi", "office_stair_01": "Sou Jest", "office_stair_02": "Vitaly Gariev", "office_atrium_01": "Barney Goodman", "office_atrium_02": "Bays work", "cafe_01": "Alexander Faé", "cafe_02": "Alexander Faé", "cafe_03": "JIRAN FAMILY", "cafe_04": "Janosch Lino", "cafe_05": "Sung Jin Cho", "cafe_06": "Praveen Gupta", "cafe_07": "99.films", "cafe_08": "99.films", "restaurant_01": "Mustafa Fatemi", "restaurant_02": "Glenov Brankovic", "restaurant_03": "Glenov Brankovic", "restaurant_04": "Jason Leung", "restaurant_05": "Brands&People", "restaurant_06": "Antonio Araujo", "market_01": "Declan Sun", "salon_01": "Waves Barbershop", "salon_02": "Waves Barbershop", "salon_03": "Mustafa Sheikhmouss", "salon_04": "Mustafa Sheikhmouss", "salon_05": "Giorgio Trovato", "salon_06": "Giorgio Trovato", "boutique_01": "Cheung Yin", "fitness_01": "eran design", "fitness_02": "eran design", "fitness_03": "eran design", "fitness_04": "eran design", "fitness_05": "eran design", "fitness_06": "Aalo Lens", "fitness_07": "Aalo Lens", "fitness_08": "Aalo Lens", "fitness_09": "Jakub Zerdzicki", "clinic_01": "Kari Bjorn Photography", "clinic_02": "Kari Bjorn Photography", "clinic_03": "Benyamin Bohlouli", "clinic_04": "Irshad Pathan", "clinic_05": "Birk Enwald", "showroom_01": "Anton Borzenkov", "showroom_02": "Albero Furniture Bratislava", "showroom_03": "Declan Sun", "showroom_04": "Priyanka Chechi", "showroom_05": "Albero Furniture Bratislava", "showroom_06": "Neon Wang", "showroom_07": "Cheung Yin", "showroom_08": "Jason Leung" },
@@ -808,6 +843,9 @@ svg text{font-family:"Noto Sans Georgian",sans-serif}
 .dv img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;display:block}
 .dv .zwrap,.dv>svg{width:100%}.dv svg.plan{max-height:100%}
 .ub24.multi .dv svg.plan{max-height:82px}
+.hleg{float:right;font-size:10.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.hleg i{display:inline-block;width:12px;height:9px;border-radius:1px}.hleg .hl-u{background:var(--red);margin-left:6px}.hleg .hl-h{background:repeating-linear-gradient(45deg,#8E8A83 0 1.2px,#E4E1DB 1.2px 3.4px);border:1px solid #B2ACA2;margin-left:8px}
+.flsum{font-size:12px;margin-top:-4px}
 .dvl{font-size:10.5px;color:var(--muted);align-self:flex-start}
 .dv-c{display:none}.dbox.show-c .dv-a{display:none}.dbox.show-c .dv-c{display:flex}
 .dsw{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;text-transform:none;letter-spacing:0}
@@ -1311,10 +1349,12 @@ function planSVG(floor, o = {}){
   const over = fs.filter(f => !under.includes(f));
   const feat = f => {
     const x = X(f.x[0]), w = X(f.x[1]) - x, y = f.y[0], h = f.y[1] - f.y[0];
-    let t = `<rect class="k-${f.kind}" x="${r1(x)}" y="${y}" width="${r1(w)}" height="${r1(h)}"/>`;
+    const hall = f.kind === "core" && o.halls && o.halls.includes(f.core);
+    let t = hall ? `<rect class="k-hall" x="${r1(x)}" y="${y}" width="${r1(w)}" height="${r1(h)}" fill="url(#hallhatch)"><title>${f.core} — საერთო ჰოლი (ჯამში არ შედის)</title></rect>`
+                 : `<rect class="k-${f.kind}" x="${r1(x)}" y="${y}" width="${r1(w)}" height="${r1(h)}"/>`;
     const lab = f.kind === "core" ? f.core : (f.label || "");
     if ((o.labels !== false || (o.coreLabels && f.kind === "core")) && lab && (w > 1.4 || f.kind === "core") && (!o.lay || f.kind === "core" || f.kind === "lobby")){
-      const cls = (f.kind === "core" || f.kind === "shaft") ? "ft w" : "ft";
+      const cls = (f.kind === "core" || f.kind === "shaft") && !hall ? "ft w" : "ft";
       const vertical = f.kind !== "core" && h > w && lab.length * .66 > w;
       t += `<text class="${cls}" x="${r1(x + w / 2)}" y="${r1(y + h / 2)}" ${vertical ? `transform="rotate(-90 ${r1(x + w / 2)} ${r1(y + h / 2)})"` : ""}>${lab}</text>`;
     }
@@ -1347,10 +1387,12 @@ function planSVG(floor, o = {}){
   if (o.base !== false) s += archUse(floor, vx0, vx1);
   s += over.map(feat).join("") + labs;
   if (o.extra) s += o.extra;
+  if (o.halls && o.halls.length) s += HALLDEFS;
   if (axes && o.rows !== false && vx1 > AX[35] + 1)
     [["A", 0], ["B", DATA.grid.rowB], ["C", D]].forEach(([l, y]) => s += `<text class="axt" x="${AX[35] + 2.2}" y="${y}">${l}</text>`);
   return s + `</svg>`;
 }
+const HALLDEFS = `<defs><pattern id="hallhatch" patternUnits="userSpaceOnUse" width=".9" height=".9" patternTransform="rotate(45)"><rect width=".9" height=".9" fill="#E4E1DB"/><line x1=".2" y1="0" x2=".2" y2=".9" stroke="#8E8A83" stroke-width=".26"/></pattern></defs>`;
 const SPLIT = 113.6;
 function splitPlan(floor, o = {}){
   return `<div class="halfl">დასავლეთი · ღერძები 1–18</div>${planSVG(floor, { ...o, vx0: -6.5, vx1: SPLIT + 1.5 })}
@@ -1519,7 +1561,7 @@ function layoutSVG(ids, o = {}){
 }
 
 /* ---------- axonometric stack ---------- */
-function stackSVG(ids, coreId){
+function stackSVG(ids, coreId, halls){
   const us = ids.map(id => U[id]), all = us.flatMap(rectsOf);
   const x0 = Math.min(...all.map(r => r.x)) - 6, x1 = Math.max(...all.map(r => r.x + r.w)) + 6;
   const c = .55, s = .42, H = 3.4, gap = 7.2, Dd = D;
@@ -1534,6 +1576,8 @@ function stackSVG(ids, coreId){
     out += poly([P2(x0, Dd, zt), P2(x1, Dd, zt), P2(x1, 0, zt), P2(x0, 0, zt)], "ax-top");
     const cr = CORE[coreId]; const cx0 = Math.max(x0, X(cr.axes[0])), cx1 = Math.min(x1, X(cr.axes[1]));
     if (cx1 > cx0) out += poly([P2(cx0, 8.5, zt), P2(cx1, 8.5, zt), P2(cx1, 0, zt), P2(cx0, 0, zt)], "ax-core");
+    ((halls && halls[f]) || []).forEach(k => { const hr = CORE[k], h0 = Math.max(x0, X(hr.axes[0])), h1 = Math.min(x1, X(hr.axes[1]));
+      if (h1 > h0) out += poly([P2(h0, 8.5, zt), P2(h1, 8.5, zt), P2(h1, 0, zt), P2(h0, 0, zt)], "ax-hall"); });
     us.filter(u => u.floor === f).forEach(u => rectsOf(u).forEach(r => {
       const a = Math.max(r.x, x0), b = Math.min(r.x + r.w, x1);
       out += poly([P2(a, r.y + r.h, zt), P2(b, r.y + r.h, zt), P2(b, r.y, zt), P2(a, r.y, zt)], "ax-hl");
@@ -1541,8 +1585,7 @@ function stackSVG(ids, coreId){
     }));
     const lp = P2(x0, Dd, z + H / 2);
     labels += `<text x="${r1(lp[0] - 1.2)}" y="${lp[1]}" class="ax-l">${f === 1 ? "±0.00" : LV[f]}</text>`;
-    const u = us.find(u => u.floor === f);
-    if (u){ const b = biggest(rectsOf(u)), q = P2(b.x + b.w / 2, Dd / 2, zt); labels += `<text x="${q[0]}" y="${q[1]}" class="ax-u">${u.id}</text>`; }
+    us.filter(u => u.floor === f).forEach(u => { const b = biggest(rectsOf(u)), q = P2(b.x + b.w / 2, Dd / 2, zt); labels += `<text x="${q[0]}" y="${q[1]}" class="ax-u">${u.id}</text>`; });
   });
   const fl = us.map(u => u.floor), lo = Math.min(...fl), hi = Math.max(...fl);
   const cr = CORE[coreId], sx = coreMid(coreId) < (x0 + x1) / 2 ? Math.max(X(cr.axes[1]) + 1.6, x0 + 2) : Math.min(X(cr.axes[0]) - 2.6, x1 - 3);
@@ -1551,7 +1594,7 @@ function stackSVG(ids, coreId){
   const minx = Math.min(...pts.map(p => p[0])) - 6, maxx = Math.max(...pts.map(p => p[0])) + 1, miny = Math.min(...pts.map(p => p[1])) - 2, maxy = Math.max(...pts.map(p => p[1])) + 1.5;
   return `<svg class="axo" viewBox="${r1(minx)} ${r1(miny)} ${r1(maxx - minx)} ${r1(maxy - miny)}" role="img" aria-label="ვერტიკალური ბლოკის აქსონომეტრია">
     <style>.ax-front{fill:#E7E3DC;stroke:#B2ACA2;stroke-width:.12}.ax-side{fill:#D6D1C8;stroke:#B2ACA2;stroke-width:.12}.ax-top{fill:#F6F4F0;stroke:#B2ACA2;stroke-width:.12}
-    .ax-core{fill:#232324}.ax-hl{fill:#E2231A;fill-opacity:.85;stroke:#fff;stroke-width:.12}.ax-hlf{fill:#E2231A;fill-opacity:.55}
+    .ax-core{fill:#232324}${halls && Object.keys(halls).length ? ".ax-hall{fill:#B7B2A9;stroke:#fff;stroke-width:.12;stroke-dasharray:.5 .3}" : ""}.ax-hl{fill:#E2231A;fill-opacity:.85;stroke:#fff;stroke-width:.12}.ax-hlf{fill:#E2231A;fill-opacity:.55}
     .ax-st{stroke:#232324;stroke-width:.45;stroke-dasharray:.7 .4}.ax-l{font-size:1.5px;fill:#6B6E73;text-anchor:end;dominant-baseline:central}
     .ax-u{font-size:1.9px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:central}</style>${out}${st}${labels}</svg>`;
 }
@@ -1775,9 +1818,9 @@ const LVX = f => f === 1 ? "±0.00" : LV[f];
 const EXTS = [["images/render_corner_day.jpg", "დასავლეთი კუთხე"], ["images/render_dusk.jpg", "ცენტრალური შესასვლელი"], ["images/render_front_day.jpg", "ქუჩის ფასადი"], ["images/render_courtyard.jpg", "ეზოს ფასადი"]];
 function extFor(ids){ const xs = ids.flatMap(id => rectsOf(U[id]).map(r => r.x + r.w / 2)), x = xs.reduce((a, b) => a + b, 0) / xs.length;
   return x < 45 ? EXTS[0] : (x >= 85 && x <= 145) ? EXTS[1] : EXTS[2]; }
-function keyPlans(ids){
+function keyPlans(ids, halls){
   const fls = [...new Set(ids.map(id => U[id].floor))].sort((a, b) => b - a);
-  return fls.map(f => `<div class="kprow"><span class="kplv">${LVX(f)}</span>${planSVG(f, { hl: ids.filter(id => U[id].floor === f), axes: "ends", labels: false, coreLabels: true, m2: false, rows: false, cls: "kp", vy0: -4.4, vy1: 13.6 })}</div>`).join("");
+  return fls.map(f => `<div class="kprow"><span class="kplv">${LVX(f)}</span>${planSVG(f, { hl: ids.filter(id => U[id].floor === f), axes: "ends", labels: false, coreLabels: true, m2: false, rows: false, cls: "kp", vy0: -4.4, vy1: 13.6, ...(halls ? { halls: halls[f] || [] } : {}) })}</div>`).join("");
 }
 function rendersFor(ids, cc){
   const out = []; if (cc) cc.renders.forEach(r => out.push(r));
@@ -1807,7 +1850,8 @@ function unitDraw(id){ const cc = CN[id];
   return { inner: `<div class="dv dv-a"><img class="lbable" src="images/arch/units/${id}.svg" alt="${id} — სამშენებლო ნახაზი" data-lb="${id} · სამშენებლო ნახაზი · ${PLNOTE}" data-gal="d-${id}" onerror="drwFail(this)"></div>${cc ? `<div class="dv dv-c"><img class="lbable" src="${cc.plan}" alt="${id} — სანიმუშო გეგმა" data-lb="${id} · სანიმუშო გეგმა" data-gal="d-${id}" onerror="drwFail(this)"></div>` : ""}`, sw: !!cc }; }
 function comboDraw(c){
   const cc = conceptForCombo(c.id); let a;
-  if (c.type === "stack") a = c.units.slice().sort((x, y) => U[y].floor - U[x].floor).map(id => `<div class="dvl">${LVX(U[id].floor)} · ${id}</div>${zoomPlan(U[id].floor, [id], 3)}`).join("");
+  if (c.type === "stack") a = [...new Set(c.units.map(id => U[id].floor))].sort((x, y) => y - x).map(f => { const fi = axOrder(c.units.filter(id => U[id].floor === f));
+    return `<div class="dvl">${LVX(f)} · ${fi.join(" + ")}</div>${zoomPlan(f, fi, 3, false, c.halls ? (c.halls[f] || []) : undefined)}`; }).join("");
   else if (c.type === "floor") a = planSVG(U[c.units[0]].floor, { hl: c.units, rows: false, m2: false });
   else a = zoomPlan(U[c.units[0]].floor, c.units, 3);
   return { inner: `<div class="dv dv-a">${a}</div>${cc ? `<div class="dv dv-c"><img class="lbable" src="${cc.plan}" alt="${c.id} — სანიმუშო გეგმა" data-lb="${c.id} · სანიმუშო გეგმა" onerror="drwFail(this)"></div>` : ""}`, sw: !!cc };
@@ -1816,16 +1860,24 @@ function uLayout(o){
   const multi = new Set(o.ids.map(id => U[id].floor)).size > 1;
   const sw = o.draw.sw ? `<span class="dsw noprint" role="group" aria-label="ნახაზის ტიპი"><button type="button" class="on" data-d="a" aria-pressed="true">სამშენებლო</button><button type="button" data-d="c" aria-pressed="false">სანიმუშო</button></span>` : "";
   return `<div class="uh"><div class="uhl"><b>${o.code}</b> · ${o.level}${o.name ? `<span class="uhn"> · ${o.name}</span>` : ""}</div><div class="uha">${fmt(o.m2)}<small> მ²</small></div></div>
-  <div class="ub1${multi ? " multi" : ""}"><div class="blab">სართულზე განლაგება</div>${keyPlans(o.ids)}</div>
-  <div class="ub3">${o.figs.map(([k, v]) => `<div class="fig${String(v).length > 16 ? " long" : ""}"><b>${v}</b><span>${k}</span></div>`).join("")}</div>
+  <div class="ub1${multi ? " multi" : ""}"><div class="blab">სართულზე განლაგება${o.halls ? HALLLEG : ""}</div>${keyPlans(o.ids, o.halls)}</div>
+  <div class="ub3">${o.figs.map(([k, v]) => `<div class="fig${String(v).length > 16 ? " long" : ""}"><b>${v}</b><span>${k}</span></div>`).join("")}</div>${o.floorSum || ""}
   <div class="ub24${multi ? " multi" : ""}"><div class="ub2"><div class="blab">სამშენებლო ნახაზი${sw}</div><div class="dbox">${o.draw.inner}</div></div>${renderBlock(o.renders, o.gal)}</div>
   <div class="ubtn noprint"><button type="button" class="ub offer">⬇ შეთავაზება</button>${o.pdf ? `<a class="ub" href="${o.pdf}" target="_blank" rel="noopener">გეგმა 1:100 (PDF)</a>` : ""}${o.d3 ? `<button type="button" class="ub d3" data-k="${o.d3[0]}" data-c="${o.d3[1]}">3D</button>` : ""}</div>
   <div class="unote">ფართი გადაეცემა შავი კარკასის მდგომარეობაში.</div>
   <details class="det noprint"><summary>დეტალები ▾</summary><div class="detc">${o.details}</div></details>`;
 }
+/* area presets (summary table): ≈2 000 = 1 800–2 300 მ² */
+const AREAPRESETS = [{ l: "ყველა ფართი" }, { l: "≈2 000 მ² · 1 800–2 300", r: [1800, 2300] }];
+const HALLLEG = `<span class="hleg"><i class="hl-u"></i>ფართი <i class="hl-h"></i>საერთო ჰოლი (ჯამში არ შედის)</span>`;
+/* per-floor sum line, computed from DATA: "+4.00: 503.5 + 264.3 = 767.8 | … · ჯამი …" */
+const floorSumTxt = ids => [...new Set(ids.map(id => U[id].floor))].sort((a, b) => a - b).map(f => { const fi = axOrder(ids.filter(id => U[id].floor === f));
+  return `${LV[f]}: ${fi.length > 1 ? fi.map(id => fmt(U[id].m2)).join(" + ") + " = " : ""}${fmt(sum(fi))}`; }).join(" | ");
+const floorSumLine = ids => `<div class="fsum flsum">${floorSumTxt(ids)} · <b>ჯამი ${fmt(sum(ids))} მ²</b></div>`;
 const OCT = { block: "ბლოკის სრული სართული", floor: "სრული სართული — სათაო ოფისი", stack: "ვერტიკალური ბლოკი", mixed: "შერეული: დიდი + მცირე ერთ ბირთვზე" };
 const COMBOINTRO = { block: "K1–K2 (O-2 / O-8 / O-13) და K3–K4 (O-5 / O-11 / O-16) უკვე ერთი ფართია — აქ: ბლოკი K2–K3, ცენტრალურ ლობთან.",
   floor: "ერთი მოიჯარე, 4 ბირთვი + ცენტრალური ლობი.", stack: "ერთი ბირთვის ფართები 2–3–4 სართულზე · შიდა კიბის ვარიანტით.",
+  big: "დიდი მოიჯარისთვის, ≈2 000 მ² (1 800–2 300) 2–3 საოფისე სართულზე: სართულზე ფართები ერთმანეთს ესაზღვრება ან საერთო ბირთვის ჰოლით უკავშირდება, სართულებს შორის — გეგმაში გადაფარვა შიდა კიბისთვის.",
   mixed: "საერთო ლიფტის ჰოლი, გაფართოების რეზერვი. დიდი ფართი — ძირითადი ოფისი; მცირე — მომავალი ზრდის რეზერვი, ტრენინგ-ცენტრი ან ქვეიჯარა. ორივე ერთი ბირთვის ლიფტის ჰოლიდან იხსნება, ამიტომ შესაძლებელია საერთო რესეფშენი და ერთიანი წვდომის კონტროლი." };
 const formulaTxtC = ids => ids.length > 1 ? `${ids.map(id => fmt(U[id].m2)).join(" + ")} = ${fmt(sum(ids))} მ²` : `${fmt(sum(ids))} მ²`;
 function comboOld(c){
@@ -1834,6 +1886,21 @@ function comboOld(c){
     s += `<div class="card offer" style="gap:4px;padding:10px 16px">${offerHead(c, layKv(l.tot), true)}<div style="height:110px;display:flex;justify-content:center">${l.svg.replace('class="plan ', 'style="height:100%;width:auto;max-width:100%" class="plan ')}</div><div>${ROOMLEG}</div></div>`; }
   else if (c.type === "floor"){ const l = layoutSVG(c.units, { full: true });
     s += `<div class="card offer" style="gap:3px;padding:8px 14px">${offerHead(c, layKv(l.tot), true)}${l.svg}<div>${ROOMLEG}</div></div>`; }
+  else if (c.group === "big"){
+    const fls = [...new Set(c.units.map(id => U[id].floor))].sort((a, b) => a - b), hallList = fls.flatMap(f => (c.halls[f] || []).map(k => `${LV[f]} — ${k}`));
+    s = `<div class="small muted">${COMBOINTRO.big} ${HALLNOTE}.</div>`;
+    s += `<div class="card offer" style="max-width:560px">${offerHead(c, "", false, true)}
+        <div>${stackSVG(c.units, c.core, c.halls)}</div>
+        <table><tbody>${fls.map(f => { const fi = axOrder(c.units.filter(id => U[id].floor === f));
+          return `<tr><td style="white-space:nowrap">${fi.map(unitLink).join(" + ")}</td><td>${LV[f]}</td><td class="small muted">${fi.length > 1 ? fi.map(id => fmt(U[id].m2)).join(" + ") : ""}</td><td class="num">${fmt(sum(fi))} მ²</td></tr>`; }).join("")}</tbody>
+          <tfoot><tr class="sumrow"><td>ჯამი</td><td></td><td class="small muted">${floorSumTxt(c.units)}</td><td class="num">${fmt(sum(c.units))} მ²</td></tr></tfoot></table>
+        <div class="fsum">${terrTxt(c.units) ? terrTxt(c.units) + " · " : ""}<span class="muted">${HALLNOTE}</span></div>
+        <div class="small"><b>კავშირი სართულზე:</b> ${hallList.length ? `საერთო ბირთვის ჰოლით (${hallList.join("; ")}). ჰოლი რჩება საერთო მიმოსვლად და ჯამში არ შედის — როგორც O-7 + O-8 კონცეფციაში.` : `მეზობელი ფართები საერთო კედლით ესაზღვრება (${fls.filter(f => c.units.filter(id => U[id].floor === f).length > 1).map(f => `${LV[f]} — ღერძი ${axOrder(c.units.filter(id => U[id].floor === f)).slice(0, -1).map(id => U[id].axes[1]).join(", ")}`).join("; ")}); საერთო ჰოლის გავლა საჭირო არ არის. კედელში ღიობი — ტიხარი, არა მზიდი ელემენტი (დასაზუსტებელია პროექტით).`}</div>
+        <div class="small"><b>შიდა კავშირი სართულებს შორის:</b> ბირთვის ლიფტები (${coresOf(c)}) ან შიდა კიბე — ფილის ღიობი ~3 × 6 მ სართულების გადაფარვის ზონაში, ${c.core}-ის მხარეს, ${fls.length - 1} სართულშორისი კავშირი. <b>საჭიროებს კონსტრუქტორის თანხმობას.</b></div>
+        <div class="small muted">ფართების საზღვრები სართულებზე: ${fls.map(f => `${LV[f]} — ღერძები ${(a => `${Math.min(...a.map(u => u.axes[0]))}–${Math.max(...a.map(u => u.axes[1]))}`)(c.units.filter(id => U[id].floor === f).map(id => U[id]))}`).join(" · ")}.</div>
+        <div class="small muted">კოდი შერჩევის ცხრილში (02.12.2026): <b>${c.prev}</b>.</div></div>`;
+    s += `<div class="halfl">სამშენებლო ნახაზები · ${PLNOTE} · ${PLDATE}</div>${fls.slice().reverse().map(f => `<div class="g3">${axOrder(c.units.filter(id => U[id].floor === f)).map(id => drawing(id, { cap: "short", h: 150 })).join("")}</div>`).join("")}`;
+    return s; }
   else if (c.type === "stack"){ const misaligned = new Set(c.units.map(id => U[id].axes.join("-"))).size > 1;
     s += `<div class="card offer" style="max-width:420px">${offerHead(c, "", false, true)}
         <div>${stackSVG(c.units, c.core)}</div>
@@ -1909,9 +1976,9 @@ for (const u of comm){
 }
 
 /* commercial combinations */
-function zoomPlan(floor, ids, pad, noAxes){
+function zoomPlan(floor, ids, pad, noAxes, halls){
   const all = ids.flatMap(id => rectsOf(U[id]));
-  return planSVG(floor, { hl: ids, vx0: Math.min(...all.map(r => r.x)) - (pad || 9), vx1: Math.max(...all.map(r => r.x + r.w)) + (pad || 9), axes: !noAxes, vy0: noAxes ? -.6 : undefined, vy1: noAxes ? 13.2 : undefined, rows: false, m2: false, cls: "zoom" });
+  return planSVG(floor, { hl: ids, ...(halls ? { halls } : {}), vx0: Math.min(...all.map(r => r.x)) - (pad || 9), vx1: Math.max(...all.map(r => r.x + r.w)) + (pad || 9), axes: !noAxes, vy0: noAxes ? -.6 : undefined, vy1: noAxes ? 13.2 : undefined, rows: false, m2: false, cls: "zoom" });
 }
 H += page(`${ph("B · კომბინაციები", "მეზობელი ფართების გაერთიანება", "მხოლოდ კედლით გაყოფილი ფართები")}
   <div class="clist">${DATA.combos.commercial.map(c => `<a href="#o-${c.id}"><b>${c.id}</b> · ${c.name} · ${c.units.join(" + ")} · <b>${fmt(sum(c.units))} მ²</b></a>`).join("")}</div>
@@ -2023,11 +2090,13 @@ const axOrder = ids => ids.slice().sort((a, b) => Math.min(...rectsOf(U[a]).map(
 const layKv = t => `<span>სამუშაო ადგილი <b>${t.desks}</b></span><span>შეხვედრა <b>${t.meet}</b></span><span>კაბინეტი <b>${t.mgr}</b></span><span>სამზარეულო <b>${t.kit}</b></span>`;
 
 H += page(`${ph("C · კომბინაციები", "კომბინირებული შეთავაზებები", "ერთი მოიჯარე — ბლოკი, სართული, ვერტიკალი, შერეული · " + HALLNOTE)}
-  <div class="g2" style="gap:14px 28px">${["block", "floor", "stack", "mixed"].map(t => `<div><div class="halfl">${OCT[t]}</div><div class="clist">${OC.filter(c => c.type === t).map(c => `<a href="#o-${c.id}"><b>${c.id}</b> · ${c.name} · <b>${fmt(sum(c.units))} მ²</b></a>`).join("")}</div></div>`).join("")}</div>`,
+  <div class="g2" style="gap:14px 28px">${["block", "floor", "stack", "mixed"].map(t => `<div><div class="halfl">${OCT[t]}</div><div class="clist">${OC.filter(c => c.type === t && !c.group).map(c => `<a href="#o-${c.id}"><b>${c.id}</b> · ${c.name} · <b>${fmt(sum(c.units))} მ²</b></a>`).join("")}</div></div>`).join("")}
+  <div><div class="halfl">დიდი ვერტიკალური კომბინაციები ≈2 000 მ²</div><div class="clist">${OC.filter(c => c.group === "big").map(c => `<a href="#o-${c.id}"><b>${c.id}</b> · ${c.name} · <b>${fmt(sum(c.units))} მ²</b></a>`).join("")}</div></div></div>`,
   { sec: "combos", id: "combos", foot: "კომბინაციები" });
 for (const c of OC){
   const cc = conceptForCombo(c.id), a = sum(c.units);
   H += page(uLayout({ code: c.id, level: floorsOf(c), name: c.name, m2: a, ids: c.units, draw: comboDraw(c), pdf: cc && cc.pdf,
+    ...(c.group === "big" ? { halls: c.halls, floorSum: floorSumLine(c.units) } : {}),
     figs: [["ჯამური ფართი", fmt(a) + " მ²"], ["ფართები", c.units.join(" + ")], ["თანამშრომელი", cc ? String(cc.seats) : head(a)], ["ბირთვი", coresOf(c)]],
     renders: interiorsFor(c.id), gal: "o-" + c.id, d3: [c.type === "stack" || c.type === "block" ? "combo" : "building", c.id], details: comboOld(c) }),
     { id: "o-" + c.id, sec: "combos", foot: "კომბინაციები · " + c.id, cls: "upage flow" });
@@ -2046,6 +2115,7 @@ for (const c of OC){
 
 /* summary table */
 H += page(`${ph("C · შეჯამება", "ყველა ოფისი და კომბინაცია", "დააჭირეთ სვეტის სათაურს დასალაგებლად")}
+  <div class="filters noprint" id="sumpre" role="group" aria-label="ფართის დიაპაზონი" style="margin-bottom:8px">${AREAPRESETS.map((p, i) => `<button type="button" class="${i ? "" : "on"}" data-area="${p.r ? p.r.join("-") : ""}" aria-pressed="${!i}">${p.l}</button>`).join("")}</div>
   <table id="sumt"><thead><tr><th class="sort" data-k="name">დასახელება</th><th>ტიპი</th><th>ფართები</th><th>სართული</th><th class="sort num" data-k="m2">მ²</th><th class="fcol">ფორმულა</th><th class="num">თანამშრომელი</th></tr></thead><tbody></tbody></table>`,
   { sec: "combos", cls: "flow", foot: "შეჯამება" });
 
@@ -2300,10 +2370,12 @@ function stairFor(c){
   if (!c || c.type !== "stack") return null;
   const us = c.units.map(id => U[id]), fl = us.map(u => u.floor);
   const span = u => { const rs = rectsOf(u).filter(r => r.h >= 5); return [Math.min(...rs.map(r => r.x)), Math.max(...rs.map(r => r.x + r.w))]; };
-  const sp = us.map(span), x0 = Math.max(...sp.map(v => v[0])), x1 = Math.min(...sp.map(v => v[1]));
-  const left = coreMid(c.core) < (x0 + x1) / 2, sx0 = left ? x0 + 1 : x1 - 7;
+  const big = c.group === "big", byF = [...new Set(fl)].map(f => us.filter(u => u.floor === f).map(span)).map(a => [Math.min(...a.map(v => v[0])), Math.max(...a.map(v => v[1]))]);
+  const sp = big ? byF : us.map(span), x0 = Math.max(...sp.map(v => v[0])), x1 = Math.min(...sp.map(v => v[1]));
+  const cr = CORE[c.core], inner = big && X(cr.axes[0]) >= x0 + 7 && X(cr.axes[1]) <= x1 - 7;
+  const left = !inner && coreMid(c.core) < (x0 + x1) / 2, sx0 = inner ? X(cr.axes[0]) - 7 : left ? x0 + 1 : x1 - 7;
   return { lo: Math.min(...fl), hi: Math.max(...fl), x0: sx0, x1: sx0 + 6, y0: 5.1, y1: 8.1, dir: left ? 1 : -1, common: { x0, x1 },
-           misaligned: new Set(us.map(u => u.axes.join("-"))).size > 1 };
+           misaligned: big ? byF.some(v => Math.abs(v[0] - byF[0][0]) > .5 || Math.abs(v[1] - byF[0][1]) > .5) : new Set(us.map(u => u.axes.join("-"))).size > 1 };
 }
 function disposeScene(){
   if (!T3.scene) return;
@@ -2529,7 +2601,7 @@ async function open3d(kind, id, trigger){
     }
     v3sel.value = id || ""; showBuilding(v3sel.value);
   } else {
-    const c = OC.find(x => x.id === id); T3.mode = c.type; T3.list = OC.filter(x => x.type === c.type); v3sel.hidden = true;
+    const c = OC.find(x => x.id === id); T3.mode = c.type; T3.list = OC.filter(x => x.type === c.type && x.group === c.group); v3sel.hidden = true;
     showCombo(T3.list.indexOf(c));
   }
   v3.querySelectorAll('[data-a="prev"],[data-a="next"]').forEach(b => b.disabled = T3.list.length < 2);
@@ -2649,9 +2721,9 @@ function openSel(sel, opts){
   } else {
     const us = DATA.units.filter(u => u.floor === f), hl = c ? c.units.filter(id => U[id].floor === f) : [];
     v3ptitle.textContent = `${FLOORNAME[f]} · ${lvTxt(f)}`;
-    document.getElementById("v3pshare").textContent = hl.length ? `კომბინაცია ამ სართულზე: ${formulaTxt(hl)}` : "";
+    document.getElementById("v3pshare").textContent = hl.length ? `კომბინაცია ამ სართულზე: ${formulaTxt(c.group === "big" ? axOrder(hl) : hl)}${c.group === "big" ? ` · სულ ${c.id}: ${fmt(sum(c.units))} მ²${(c.halls[f] || []).length ? ` · საერთო ჰოლი ${c.halls[f].join(", ")} ჯამში არ შედის` : ""}` : ""}` : "";
     v3psub.textContent = `${us.length} ფართი · ${fmt(sum(us.map(u => u.id)))} მ²${hl.length ? " · მონიშნულია " + c.id : ""}`; v3plink.hidden = true;
-    D3.schem = planSVG(f, hl.length ? { hl, rows: false } : { rows: false });
+    D3.schem = planSVG(f, hl.length ? { hl, rows: false, ...(c && c.halls ? { halls: c.halls[f] || [] } : {}) } : { rows: false });
     D3.facts = [["ფართები", us.map(u => u.id).join(", ")], ["სულ", fmt(sum(us.map(u => u.id))) + " მ²"], ...(hl.length ? [["კომბინაცია", `${c.id}: ${hl.join(" + ")} · ${fmt(sum(hl))} მ²`]] : [])];
     D3.draw = `images/arch/${FLOORIMG[f]}.svg`;
   }
@@ -2765,17 +2837,23 @@ q.addEventListener("change", go);
 /* summary table */
 const rows = [
   ...offices.map(u => ({ name: u.id, href: "#u-" + u.id, type: "ოფისი", units: u.id, fl: LV[u.floor], m2: u.m2, f: "—" })),
-  ...OC.map(c => ({ name: c.name, href: "#o-" + c.id, type: { block: "ბლოკი", floor: "სართული", stack: "ვერტიკალი", mixed: "შერეული" }[c.type], units: c.units.join(" + "), fl: floorsOf(c), m2: sum(c.units), f: formulaTxt(c.units) }))
+  ...OC.map(c => ({ name: c.name, href: "#o-" + c.id, type: c.group === "big" ? "დიდი ვერტიკალი" : { block: "ბლოკი", floor: "სართული", stack: "ვერტიკალი", mixed: "შერეული" }[c.type], units: c.units.join(" + "), fl: floorsOf(c), m2: sum(c.units), f: formulaTxt(c.units) }))
 ];
 const tb = document.querySelector("#sumt tbody");
 function renderT(rs){ tb.innerHTML = rs.map(r => `<tr><td><a href="${r.href}">${r.name}</a></td><td>${r.type}</td><td class="small">${r.units}</td><td class="small">${r.fl}</td><td class="num"><b>${fmt(r.m2)}</b></td><td class="fcol">${r.f}</td><td class="num">${head(r.m2)}</td></tr>`).join(""); }
+const TS = { k: null, asc: true, r: null };
+function viewT(){ let rs = TS.r ? rows.filter(x => x.m2 >= TS.r[0] && x.m2 <= TS.r[1]) : rows.slice();
+  if (TS.k){ const coll = new Intl.Collator("ka", { numeric: true }); rs.sort((a, b) => (TS.k === "m2" ? a.m2 - b.m2 : coll.compare(a.name, b.name)) * (TS.asc ? 1 : -1)); }
+  renderT(rs); }
 renderT(rows);
 document.querySelectorAll("#sumt th.sort").forEach(th => th.addEventListener("click", () => {
   const k = th.dataset.k, asc = !th.classList.contains("asc");
   document.querySelectorAll("#sumt th.sort").forEach(t => t.classList.remove("asc", "desc")); th.classList.add(asc ? "asc" : "desc");
-  const coll = new Intl.Collator("ka", { numeric: true });
-  renderT(rows.slice().sort((a, b) => (k === "m2" ? a.m2 - b.m2 : coll.compare(a.name, b.name)) * (asc ? 1 : -1)));
+  TS.k = k; TS.asc = asc; viewT();
 }));
+document.getElementById("sumpre").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return;
+  ev.currentTarget.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+  TS.r = b.dataset.area ? b.dataset.area.split("-").map(Number) : null; viewT(); });
 
 /* scale pages to viewport */
 const mainEl = document.getElementById("main");
