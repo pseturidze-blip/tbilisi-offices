@@ -2941,7 +2941,14 @@ function pageCode(pg){
   return s ? s[0].toUpperCase() + s.slice(1) : "Gverdi";
 }
 const fileName = (code, ext) => `Universiteti_${code}_${today().iso}.${ext || "pdf"}`;
-function download(blob, name){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+/* inside the claude.ai artifact viewer plain downloads are blocked — use the platform's downloads capability there */
+const DLCAP = window.claude && typeof window.claude.use === "function" ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
+async function download(blob, name){
+  const cap = await DLCAP;
+  if (cap){ try { await cap.save({ filename: name, data: blob }); } catch (e){ if (e && e.code !== "declined") alert("ფაილის შენახვა ვერ მოხერხდა (" + (e.code || "error") + ")."); } return; }
+  saveLink(blob, name);
+}
+function saveLink(blob, name){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
@@ -3326,12 +3333,12 @@ async function run(pages, mode){
         let nm = fileName(pageCode(pages[i])); if (used[nm]){ used[nm]++; nm = nm.replace(/\.pdf$/, `-${used[nm]}.pdf`); } else used[nm] = 1;
         zip.file(nm, r.doc.output("arraybuffer"));
       }
-      captureOff();
-      download(await zip.generateAsync({ type: "blob", compression: "STORE" }), fileName(`${pages.length}-gverdi`, "zip"));
+      captureOff(); ov.hidden = true;
+      await download(await zip.generateAsync({ type: "blob", compression: "STORE" }), fileName(`${pages.length}-gverdi`, "zip"));
     } else {
       const r = await renderPages(pages, prog); warn.push(...r.warn);
-      captureOff();
-      download(r.doc.output("blob"), fileName(pages.length === 1 ? pageCode(pages[0]) : `${pages.length}-gverdi`));
+      captureOff(); ov.hidden = true;
+      await download(r.doc.output("blob"), fileName(pages.length === 1 ? pageCode(pages[0]) : `${pages.length}-gverdi`));
     }
     if (warn.length){ const n = new Set(warn.filter(w => w !== "svg")).size; if (n) setTimeout(() => alert(`PDF შეიქმნა, მაგრამ ${n} სურათი ვერ ჩაიდო (ნაცრისფერი ადგილი).${location.protocol === "file:" ? " ლოკალურ ფაილში საჭიროა საქაღალდის არჩევა." : ""}`), 50); }
   } catch (e){ console.error(e); captureOff(); alert("PDF ვერ შეიქმნა: " + (e && e.message || e)); }
