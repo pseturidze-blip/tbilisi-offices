@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""
+PDF export images for uni-catalog.html  →  libs/export-images.js + libs/export/part-NN.js
+
+Why: a page opened as a local file (file://) — or inside a sandboxed viewer — may not read its own
+images into a canvas or fetch() them, so the PDF exporter would get gray boxes. This script embeds an
+export copy of every image the catalog shows (renders, analog / montage slots, cover, overview,
+concepts: JPEG, longest side ≤ 1600 px, quality 80) and the text of every architectural SVG drawing.
+
+    cd uni-catalog
+    python3 tools/build-export-images.py            # build once
+    python3 tools/build-export-images.py --watch    # rebuild whenever images/ or uni-catalog.html change
+
+Run it again after adding / replacing images or changing the render assignment (DATA.renders etc.);
+the exporter also lists anything missing from the map before it writes a PDF.
+Source images are only read, never modified. Needs Pillow (pip install pillow).
+
+Output:
+  libs/export-images.js   small index, loaded with a normal <script> tag: path → part file
+  libs/export/<section>-N.js  data parts per section (covers, office renders, concepts, montages,
+                          analogs by type, drawings by group; ≤ ~8 MB each), loaded lazily at export
+                          time — only the parts that the selected pages need.
+"""
+import base64, hashlib, io, json, os, re, sys, time
+from pathlib import Path
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+HTML = ROOT / "uni-catalog.html"
+OUT_INDEX = ROOT / "libs" / "export-images.js"
+OUT_DIR = ROOT / "libs" / "export"
+MAX_PX, QUALITY, PART_MAX = 1600, 80, 8 * 1024 * 1024
+RASTER = (".jpg", ".jpeg", ".png", ".webp")
+# paths built in code from unit ids (not present literally in the HTML)
+DYNAMIC = ["images/*_montage.jpg", "images/*_analog.jpg", "images/arch/units/*.svg",
+           "images/arch/strip/*.svg", "images/arch/floor_*.svg"]
+
+
+def used_paths():
+    html = HTML.read_text(encoding="utf-8")
+    lit = set(re.findall(r"""images/[^"'`<>\n\\$]+?\.(?:jpe?g|png|webp|svg)""", html, flags=re.I))
+    for pat in DYNAMIC:
+        lit.update(str(p.relative_to(ROOT)).replace(os.sep, "/") for p in ROOT.glob(pat))
+    return sorted(p for p in lit if (ROOT / p).is_file() and not p.startswith("images/_originals"))
+
+
+def section(p):
+    """group key: keeps the images of one catalog section together in one (or a few) part files"""
+    rel = p[len("images/"):]
+    m = re.match(r"arch/(units|strip)/([A-Z])", rel)
+    if m:
+        return f"plans-{m.group(1)}-{m.group(2)}".lower()
+    if rel.startswith("arch/"):
+        return "plans-floors"
+    m = re.match(r"([A-Z])-\d+_(montage|analog)", rel)
+    if m:
+        return f"{m.group(2)}-{m.group(1)}".lower()
+    m = re.match(r"analog/([a-z]+)", rel)
+    if m:
+        return "analog-" + m.group(1)
+    if rel.startswith("concepts/"):
+        return "concepts"
+    if re.match(r"(render|facade|interior)_", rel):
+        return "cover"
+    return "offices"
+
+
+def jpeg_data_url(path):
+    im = Image.open(path)
+    im.load()
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        bg.paste(im, mask=im.split()[-1])
+        im = bg
+    else:
+        im = im.convert("RGB")
+    if max(im.size) > MAX_PX:
+        k = MAX_PX / max(im.size)
+        im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=QUALITY, optimize=True, progressive=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii"), im.size
+
+
+def build():
+    t0 = time.time()
+    paths = used_paths()
+    entries = []
+    for p in paths:
+        f = ROOT / p
+        if p.lower().endswith(".svg"):
+            entries.append((p, {"svg": f.read_text(encoding="utf-8")}))
+        elif p.lower().endswith(RASTER):
+            url, size = jpeg_data_url(f)
+            entries.append((p, {"img": url, "w": size[0], "h": size[1]}))
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    groups = {}
+    for p, v in entries:
+        groups.setdefault(section(p), []).append((p, v))
+    parts = []
+    for g in sorted(groups):
+        cur, cur_size, n = [], 0, 1
+        for p, v in groups[g]:
+            s = len(json.dumps(v, ensure_ascii=False))
+            if cur and cur_size + s > PART_MAX:
+                parts.append((f"{g}-{n}.js", cur)); cur, cur_size, n = [], 0, n + 1
+            cur.append((p, v)); cur_size += s
+        if cur:
+            parts.append((f"{g}-{n}.js", cur))
+    names = {name for name, _ in parts}
+    for old in OUT_DIR.glob("*.js"):
+        if old.name not in names:
+            old.unlink()
+    total, index = 0, {}
+    for name, part in parts:
+        body = json.dumps(dict(part), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        txt = f"/* generated by tools/build-export-images.py — do not edit */\n(window.__exportAdd||function(m){{(window.EXPORT_PENDING=window.EXPORT_PENDING||[]).push(m)}})({body});\n"
+        f = OUT_DIR / name
+        if not f.exists() or f.read_text(encoding="utf-8") != txt:
+            f.write_text(txt, encoding="utf-8")
+        total += len(txt.encode("utf-8"))
+        for p, _ in part:
+            index[p] = name
+    stamp = hashlib.sha1("".join(index).encode()).hexdigest()[:10]
+    idx = ("/* PDF export images — generated by tools/build-export-images.py; rebuild: python3 tools/build-export-images.py\n"
+           "   index: catalog path → part file in libs/export/ (parts are loaded only when a PDF is made) */\n"
+           f"window.EXPORT_INDEX={json.dumps(index, ensure_ascii=False, separators=(',', ':'))};\n"
+           f"window.EXPORT_BUILD={json.dumps({'id': stamp, 'files': len(index), 'bytes': total})};\n")
+    OUT_INDEX.write_text(idx, encoding="utf-8")
+    n_img = sum(1 for _, v in entries if "img" in v)
+    print(f"export images: {n_img} images + {len(entries) - n_img} drawings → {len(parts)} parts, "
+          f"{total / 1048576:.1f} MB (+ index {len(idx) / 1024:.0f} KB) in {time.time() - t0:.1f}s")
+
+
+def snapshot():
+    files = [HTML] + [p for p in (ROOT / "images").rglob("*") if p.is_file() and "_originals" not in p.parts]
+    return hashlib.sha1("".join(f"{p}:{p.stat().st_mtime_ns}:{p.stat().st_size}" for p in sorted(files)).encode()).hexdigest()
+
+
+if __name__ == "__main__":
+    build()
+    if "--watch" in sys.argv:
+        last = snapshot()
+        print("watching images/ and uni-catalog.html … (Ctrl+C to stop)")
+        while True:
+            time.sleep(2)
+            s = snapshot()
+            if s != last:
+                time.sleep(1)
+                build()
+                last = snapshot()
