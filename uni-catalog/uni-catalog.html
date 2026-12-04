@@ -1223,6 +1223,38 @@ tr.sumrow td{border-top:2px solid var(--red);font-weight:800;border-bottom:0}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .u.dim,.ul.dim{opacity:1}
 }
+/* ---------- project photo gallery (pg-) ---------- */
+.pg-grid{display:grid;grid-template-columns:repeat(var(--pg-cols,3),1fr);gap:14px}
+.pg-item{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden;min-width:0;transition:border-color .2s,box-shadow .2s}
+.pg-item:hover{border-color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.10)}
+.pg-item:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.pg-thumb{display:block;aspect-ratio:3/2;overflow:hidden;background:var(--soft)}
+.pg-thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.pg-item:hover .pg-thumb img{transform:scale(1.04)}
+.pg-cap{font-size:12.5px;font-weight:600;padding:8px 12px;color:var(--ink)}
+.pg-empty{color:var(--muted);font-size:13px}
+@media (max-width:860px){.pg-grid{grid-template-columns:repeat(2,1fr);gap:10px}.pg-cap{font-size:11.5px;padding:6px 8px}}
+#pg-lb{position:fixed;inset:0;z-index:2000;background:rgba(20,20,22,.9);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;font-family:"Noto Sans Georgian",system-ui,sans-serif;touch-action:pan-y}
+#pg-lb.pg-open{opacity:1;visibility:visible}
+.pg-lb-fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:90vw}
+.pg-lb-img{display:block;max-width:90vw;max-height:calc(90vh - 44px);object-fit:contain;border-radius:4px;box-shadow:0 8px 40px rgba(0,0,0,.5);opacity:1;transition:opacity .2s ease;user-select:none;-webkit-user-drag:none}
+.pg-lb-img.pg-fade{opacity:0}
+.pg-lb-meta{display:flex;gap:14px;align-items:baseline;color:#fff;font-size:13px;text-align:center}
+.pg-lb-count{color:#B8B4AC;font-size:12px;white-space:nowrap}
+.pg-lb-btn{all:unset;box-sizing:border-box;position:absolute;cursor:pointer;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;line-height:1;background:rgba(255,255,255,.1);transition:background .2s}
+.pg-lb-btn:hover{background:var(--red)}
+.pg-lb-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pg-lb-prev{left:18px;top:50%;transform:translateY(-50%)}
+.pg-lb-next{right:18px;top:50%;transform:translateY(-50%)}
+.pg-lb-close{right:18px;top:18px;font-size:30px}
+.pg-lb-btn[hidden]{display:none}
+@media (max-width:860px){.pg-lb-prev{left:6px}.pg-lb-next{right:6px}.pg-lb-btn{width:40px;height:40px;background:rgba(0,0,0,.45)}}
+@media print{
+  #pg-lb{display:none!important}
+  .pg-grid{grid-template-columns:repeat(var(--pg-cols,3),1fr)!important}
+  .pg-item{box-shadow:none!important;break-inside:avoid}
+  .pg-thumb img{transform:none!important}
+}
 </style>
 </head>
 <body>
@@ -1318,6 +1350,90 @@ tr.sumrow td{border-top:2px solid var(--red);font-weight:800;border-bottom:0}
   </div>
 </div>
 
+<script>
+/* ==========================================================================
+   PROJECT PHOTO GALLERY + LIGHTBOX (pg-)
+   To add / remove photos: put the file in images/project/ and edit ONLY
+   this array. Order here = order in the grid and in the lightbox.
+   ========================================================================== */
+const PROJECT_PHOTOS = [
+  { src: "images/project/01.jpg", caption: "ქუჩის ფასადი · დღის ხედი" },
+  { src: "images/project/02.jpg", caption: "ღამის ხედი ქუჩიდან" },
+  { src: "images/project/03.jpg", caption: "ფასადი გვერდიდან" },
+  { src: "images/project/04.jpg", caption: "კუთხის ხედი ქუჩიდან" },
+  { src: "images/project/05.jpg", caption: "ქუჩის ფასადი · ბეტონის კარკასი" },
+  { src: "images/project/06.jpg", caption: "ეზოს ფასადი · წითელი კიბე" },
+  { src: "images/project/07.jpg", caption: "კარკასიანი კუთხე · ზედა ხედი" },
+];
+
+(function(){
+"use strict";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* grid markup — called by the page builder below */
+window.pgGalleryHTML = function(){
+  if (!PROJECT_PHOTOS.length) return `<div class="pg-empty">ფოტოები ჯერ არ არის დამატებული.</div>`;
+  const cols = PROJECT_PHOTOS.length > 6 ? 4 : 3;
+  return `<div class="pg-grid" style="--pg-cols:${cols}">${PROJECT_PHOTOS.map((p, i) =>
+    `<button type="button" class="pg-item" data-pg="${i}" aria-label="${esc(p.caption || "ფოტო " + (i + 1))}"><span class="pg-thumb"><img src="${esc(p.src)}" alt="${esc(p.caption)}" loading="lazy"></span>${p.caption ? `<span class="pg-cap">${esc(p.caption)}</span>` : ""}</button>`).join("")}</div>`;
+};
+
+let lb, img, cap, cnt, btnPrev, btnNext, idx = 0, lastFocus = null, saved = null;
+function build(){
+  lb = document.createElement("div");
+  lb.id = "pg-lb"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true"); lb.setAttribute("aria-label", "პროექტის ფოტოები");
+  lb.innerHTML = `<button type="button" class="pg-lb-btn pg-lb-close" aria-label="დახურვა">×</button>
+    <button type="button" class="pg-lb-btn pg-lb-prev" aria-label="წინა">‹</button>
+    <figure class="pg-lb-fig"><img class="pg-lb-img" alt=""><figcaption class="pg-lb-meta"><span class="pg-lb-cap"></span><span class="pg-lb-count"></span></figcaption></figure>
+    <button type="button" class="pg-lb-btn pg-lb-next" aria-label="შემდეგი">›</button>`;
+  document.body.appendChild(lb);
+  img = lb.querySelector(".pg-lb-img"); cap = lb.querySelector(".pg-lb-cap"); cnt = lb.querySelector(".pg-lb-count");
+  btnPrev = lb.querySelector(".pg-lb-prev"); btnNext = lb.querySelector(".pg-lb-next");
+  lb.querySelector(".pg-lb-close").addEventListener("click", close);
+  btnPrev.addEventListener("click", ev => { ev.stopPropagation(); go(-1); });
+  btnNext.addEventListener("click", ev => { ev.stopPropagation(); go(1); });
+  /* click on the dark overlay (anything that is not the image, caption or a button) closes */
+  lb.addEventListener("click", ev => { if (!ev.target.closest(".pg-lb-img, .pg-lb-meta, .pg-lb-btn")) close(); });
+  img.addEventListener("load", () => img.classList.remove("pg-fade"));
+  img.addEventListener("error", () => img.classList.remove("pg-fade"));
+  /* swipe left / right */
+  let sx = null, sy = 0;
+  lb.addEventListener("touchstart", ev => { if (ev.touches.length !== 1){ sx = null; return; } sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, { passive: true });
+  lb.addEventListener("touchend", ev => { if (sx == null) return; const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) go(dx < 0 ? 1 : -1); }, { passive: true });
+}
+function show(i){
+  const n = PROJECT_PHOTOS.length; idx = (i + n) % n; const p = PROJECT_PHOTOS[idx];
+  if (img.getAttribute("src") !== p.src){ img.classList.add("pg-fade"); setTimeout(() => { img.src = p.src; if (img.complete) img.classList.remove("pg-fade"); }, img.getAttribute("src") ? 150 : 0); }
+  img.alt = p.caption || ""; cap.textContent = p.caption || ""; cnt.textContent = (idx + 1) + " / " + n;
+  btnPrev.hidden = btnNext.hidden = n < 2;
+}
+function go(d){ if (PROJECT_PHOTOS.length > 1) show(idx + d); }
+function open(i){
+  if (!lb) build();
+  lastFocus = document.activeElement;
+  saved = { html: document.documentElement.style.overflow, body: document.body.style.overflow };
+  document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden";
+  show(i); lb.classList.add("pg-open"); lb.querySelector(".pg-lb-close").focus({ preventScroll: true });
+}
+function close(){
+  if (!lb || !lb.classList.contains("pg-open")) return;
+  lb.classList.remove("pg-open");
+  if (saved){ document.documentElement.style.overflow = saved.html; document.body.style.overflow = saved.body; saved = null; }
+  if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+}
+document.addEventListener("click", ev => { const t = ev.target.closest && ev.target.closest(".pg-item"); if (t){ ev.preventDefault(); open(+t.dataset.pg); } });
+/* capture phase so the catalog's other key handlers don't also react while the lightbox is open */
+document.addEventListener("keydown", ev => {
+  if (!lb || !lb.classList.contains("pg-open")) return;
+  if (ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); close(); }
+  else if (ev.key === "ArrowLeft"){ ev.preventDefault(); ev.stopPropagation(); go(-1); }
+  else if (ev.key === "ArrowRight"){ ev.preventDefault(); ev.stopPropagation(); go(1); }
+}, true);
+/* lazy thumbnails below the fold would print blank — load them all before printing */
+addEventListener("beforeprint", () => { document.querySelectorAll(".pg-thumb img[loading=lazy]").forEach(i => { i.loading = "eager"; }); if (lb) close(); });
+})();
+</script>
 <script>
 (function(){
 "use strict";
@@ -1876,6 +1992,10 @@ H += page(`${ph("A · ფასადი · დეტალები", "სა�
     </div>
   </div>
   <div class="small muted" style="margin-top:8px">ბადის დეტალის ვიზუალიზაცია ადრეული (2026 წლის მარტის) ვერსიიდანაა — ფასადის საბოლოო მასალა დასაზუსტებელია.</div>`, { sec: "overview", foot: "ფასადი · დეტალები" });
+
+/* project photo gallery — photos are listed in PROJECT_PHOTOS (gallery script above) */
+H += page(`${ph("A · ფოტოები", "პროექტის ფოტოები", "დააჭირეთ ფოტოს — გაიხსნება სრული ზომით")}
+  ${window.pgGalleryHTML()}`, { sec: "overview", id: "project-photos", cls: "flow", foot: "პროექტის ფოტოები" });
 
 /* section + elevation diagram */
 function sectionSVG(){
@@ -3173,12 +3293,15 @@ const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting
 document.querySelectorAll(".page[data-sec]").forEach(p => io.observe(p));
 })();
 </script>
+<script src="libs/export-images.js"></script>
 <script>
 /* =====================================================================
    PDF: ცალკეული გვერდი ან გვერდების არჩევა → PDF / ZIP
    jsPDF + svg2pdf + JSZip + UniGeo font — libs/pdf/ (offline, file://).
    გეგმები/ნახაზები — ვექტორი (svg2pdf), რენდერები — JPEG (≤1600 px, q 0.8, მხოლოდ მეხსიერებაში).
    გვერდი იხატება ბეჭდვის სტილით (@media print დროებით ირთვება), მიმდინარე მდგომარეობით.
+   სურათები/ნახაზები PDF-ისთვის: libs/export-images.js (+ libs/export/*.js) — ააწყობს
+   python3 tools/build-export-images.py; რუკაში თუ არ არის, ონლაინ ვერსიაში fetch().
    ===================================================================== */
 (function(){
 "use strict";
@@ -3209,7 +3332,7 @@ body.pdfsel .pdfchk{display:flex}body.pdfsel .page.pdf-on{outline:3px solid var(
 .pdfask{position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .pdfask-in{background:#fff;border-radius:10px;max-width:440px;padding:18px 20px;font-size:13.5px;line-height:1.5;border-top:4px solid var(--red);color:#232324}
 .pdfask-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pdfask-b button{all:unset;cursor:pointer;padding:7px 14px;border-radius:99px;border:1px solid var(--line);font-size:12.5px}
-.pdfask-b button[data-a=pick]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}.pdfask-b button:focus-visible{outline:2px solid #232324;outline-offset:2px}
+.pdfask-b button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}.pdfask-b button:focus-visible{outline:2px solid #232324;outline-offset:2px}
 @media print{.pdfov,.pdfbar,.pdfask{display:none!important}}`; document.head.appendChild(st); }
 
 /* ---------- libraries (lazy) ---------- */
@@ -3258,47 +3381,30 @@ function saveLink(blob, name){ const a = document.createElement("a"); a.href = U
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
 
-/* ---------- local folder access (file:// only: the browser does not let a page read its own images) ---------- */
-const idb = (mode, fn) => new Promise((res, rej) => { const rq = indexedDB.open("uni-catalog-pdf", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("kv");
-  rq.onsuccess = () => { try { const tx = rq.result.transaction("kv", mode), st = tx.objectStore("kv"), r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => rej(tx.error); } catch (e){ rej(e); } };
-  rq.onerror = rq.onblocked = () => rej(rq.error); });
-let DIR = null, IMGREAD = null;
-async function canvasReadable(img){
-  if (IMGREAD !== null) return IMGREAD;
-  try { const c = document.createElement("canvas"); c.width = c.height = 2; const x = c.getContext("2d"); x.drawImage(img, 0, 0, 2, 2); x.getImageData(0, 0, 1, 1); IMGREAD = true; }
-  catch (e){ IMGREAD = false; }
-  return IMGREAD;
+/* ---------- export copies of the images (libs/export-images.js → libs/export/*.js, built by tools/build-export-images.py) ----------
+   A local file (file://) or a sandboxed viewer may neither read <img> pixels into a canvas nor fetch() the files,
+   so images come from these data-URL / SVG-text parts first; fetch() is only the online fallback. */
+const EXP = new Map();
+window.__exportAdd = m => { for (const k in m) EXP.set(k, m[k]); };
+(window.EXPORT_PENDING || []).forEach(window.__exportAdd); window.EXPORT_PENDING = [];
+const normSrc = s => { s = String(s || "").split(/[?#]/)[0]; try { s = decodeURIComponent(s); } catch (e){} return s.replace(/^(\.\/)+/, ""); };
+const partP = {};
+const loadPart = name => partP[name] || (partP[name] = loadScript("libs/export/" + name).catch(e => { delete partP[name]; console.warn("PDF export images:", e.message); }));
+function exportSrcs(pages){
+  const out = new Set();
+  pages.forEach(p => p.querySelectorAll("img").forEach(i => out.add(normSrc(i.getAttribute("src")))));
+  return out;
 }
-async function isCatalogDir(h){ try { await h.getFileHandle("uni-catalog.html"); return h; } catch (e){} try { const s = await h.getDirectoryHandle("uni-catalog"); await s.getFileHandle("uni-catalog.html"); return s; } catch (e){} return null; }
-function askFolder(){
-  return new Promise(res => {
-    const d = document.createElement("div"); d.className = "pdfask noprint"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
-    d.innerHTML = `<div class="pdfask-in"><b>სურათები PDF-ში</b><p>ლოკალურ ფაილში (Desktop) ბრაუზერი გვერდს საკუთარი სურათების წაკითხვის უფლებას არ აძლევს. აირჩიეთ საქაღალდე <code>uni-catalog</code> — ერთხელ; სურათები მხოლოდ მეხსიერებაში მუშავდება, დისკზე არაფერი იცვლება.</p>
-      <div class="pdfask-b"><button type="button" data-a="pick">საქაღალდის არჩევა</button><button type="button" data-a="skip">სურათების გარეშე</button></div></div>`;
-    document.body.appendChild(d); d.querySelector("[data-a=pick]").focus();
-    d.addEventListener("click", async ev => { const b = ev.target.closest("button"); if (!b) return;
-      if (b.dataset.a === "skip"){ d.remove(); res(null); return; }
-      let h = null; try { h = await window.showDirectoryPicker({ id: "uni-catalog", mode: "read", startIn: "desktop" }); } catch (e){}
-      d.remove(); res(h); });
-  });
+async function loadExport(pages){
+  const idx = window.EXPORT_INDEX || {}, names = new Set();
+  exportSrcs(pages).forEach(s => { if (!EXP.has(s) && idx[s]) names.add(idx[s]); });
+  await Promise.all([...names].map(loadPart));
 }
-async function ensureDir(){
-  if (DIR) return DIR;
-  try { const st = await idb("readonly", s => s.get("dir"));
-    if (st){ let p = await st.queryPermission({ mode: "read" }); if (p !== "granted") p = await st.requestPermission({ mode: "read" }).catch(() => "denied");
-      if (p === "granted" && await isCatalogDir(st)) return DIR = await isCatalogDir(st); } } catch (e){}
-  if (!window.showDirectoryPicker) return null;
-  const h = await askFolder(); if (!h) return null;
-  const cat = await isCatalogDir(h);
-  if (!cat){ alert("ამ საქაღალდეში uni-catalog.html ვერ მოიძებნა — PDF შეიქმნება სურათების გარეშე."); return null; }
-  try { await idb("readwrite", s => s.put(cat, "dir")); } catch (e){}
-  return DIR = cat;
+async function fetchOk(src){
+  if (location.protocol === "file:") return null;            /* never fetch file:// paths */
+  try { const r = await fetch(src); return r.ok ? r : null; } catch (e){ return null; }
 }
-async function localFile(src){
-  if (!DIR) return null;
-  const parts = decodeURIComponent(src.split(/[?#]/)[0]).split("/").filter(p => p && p !== ".");
-  let h = DIR; try { for (let i = 0; i < parts.length - 1; i++) h = await h.getDirectoryHandle(parts[i]); return await (await h.getFileHandle(parts[parts.length - 1])).getFile(); } catch (e){ return null; }
-}
+const decoded = url => { const im = new Image(); im.src = url; return im.decode().then(() => im); };
 
 /* ---------- capture mode: print stylesheet on, mobile layout off, current UI state kept ---------- */
 const CAPCSS = `body.pdfcap .fview.show-d .v-s{display:none!important}body.pdfcap .fview.show-d .v-d{display:block!important}
@@ -3333,7 +3439,7 @@ const SKIP_SEL = "details,button,nav,input,select,textarea,script,style,template
 const ATOMIC = "img,svg,figure,tr,li,p,h1,h2,h3,h4,.fig,.kprow,.ub4,.cimg,.fsum,.dvl,.why,.card,.chip,.clist a,.kv span";
 
 class Painter {
-  constructor(doc, page){ this.doc = doc; this.page = page; this.gs = {}; this.imgCache = Painter.imgCache || (Painter.imgCache = new Map()); this.warn = []; }
+  constructor(doc, page){ this.doc = doc; this.page = page; this.gs = {}; this.imgCache = Painter.imgCache || (Painter.imgCache = new Map()); this.miss = { r: new Set(), d: new Set() }; this.fallback = []; }
   setSlice(top, bottom, shift){ this.top = top; this.bottom = bottom; this.shift = shift; const pr = this.page.getBoundingClientRect(); this.px0 = pr.left; this.py0 = pr.top; }
   X(x){ return (x - this.px0) * PX; }
   Y(y){ return (y - this.py0 - this.top + this.shift) * PX; }
@@ -3443,66 +3549,91 @@ class Painter {
       return { sx: 0, sy: 0, sw: nw, sh: nh, dx: b.left + (b.width - dw) * pos[0], dy: b.top + (b.height - dh) * (pos[1] ?? .5), dw, dh }; }
     return { sx: 0, sy: 0, sw: nw, sh: nh, dx: b.left, dy: b.top, dw: b.width, dh: b.height };
   }
-  async source(img){
-    const src = img.getAttribute("src") || "";
-    if (await canvasReadable(img)) return img;
-    const f = await localFile(src); if (!f) return null;
-    try { return await createImageBitmap(f); } catch (e){ return null; }
+  /* export copy (data URL, never taints the canvas) → online fetch → null */
+  async source(src){
+    const e = EXP.get(normSrc(src));
+    if (e && e.img){ try { return { im: await decoded(e.img), url: e.img }; } catch (er){} }
+    const r = await fetchOk(src);
+    if (r){ try { return { im: await createImageBitmap(await r.blob()) }; } catch (er){} }
+    return null;
   }
   async img(img, cs, r, o){
     if (!img.naturalWidth){ try { await img.decode(); } catch (e){} }
     if (!img.naturalWidth || !r.width || !r.height) return;
     const src = img.getAttribute("src") || "";
     if (/\.svg($|[?#])/i.test(src)) return this.svgImg(img, cs, r, o);
-    const b = this.contentBox(img, cs, r), f = this.fitRects(cs, img.naturalWidth, img.naturalHeight, b);
+    const b = this.contentBox(img, cs, r);
     const rd = this.rad(cs, r); if (rd > .5) this.clipBox(r, cs);
-    const key = [src, f.sx | 0, f.sy | 0, f.sw | 0, f.sh | 0].join("|");
+    const key = [src, cs.objectFit, cs.objectPosition, b.width | 0, b.height | 0].join("|");
     let data = this.imgCache.get(key);
     if (data === undefined){
-      const s = await this.source(img);
-      if (s){ const sc = Math.min(1, JPEG_MAX / Math.max(f.sw, f.sh)), cw = Math.max(1, Math.round(f.sw * sc)), ch = Math.max(1, Math.round(f.sh * sc));
-        const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cw, ch);
-        x.drawImage(s, f.sx, f.sy, f.sw, f.sh, 0, 0, cw, ch); data = { url: cv.toDataURL("image/jpeg", JPEG_Q), alias: "im" + this.imgCache.size }; cv.width = cv.height = 0;
-        if (s.close) s.close(); }
+      const s = await this.source(src);
+      if (s){ const nw = s.im.naturalWidth || s.im.width, nh = s.im.naturalHeight || s.im.height, f = this.fitRects(cs, nw, nh, b);
+        if (s.url && f.sx < 1 && f.sy < 1 && f.sw > nw - 1 && f.sh > nh - 1) data = { url: s.url, f, alias: "im" + this.imgCache.size };   /* whole export copy — no re-encode */
+        else { const sc = Math.min(1, JPEG_MAX / Math.max(f.sw, f.sh)), cw = Math.max(1, Math.round(f.sw * sc)), ch = Math.max(1, Math.round(f.sh * sc));
+          const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cw, ch);
+          x.drawImage(s.im, f.sx, f.sy, f.sw, f.sh, 0, 0, cw, ch); data = { url: cv.toDataURL("image/jpeg", JPEG_Q), f, alias: "im" + this.imgCache.size }; cv.width = cv.height = 0; }
+        if (s.im.close) s.im.close(); }
       else data = null;
       this.imgCache.set(key, data);
     }
-    if (data){ this.alpha(o); this.doc.addImage(data.url, "JPEG", this.X(f.dx), this.Y(f.dy), f.dw * PX, f.dh * PX, data.alias); this.alpha(1); }
-    else { this.warn.push(src); this.fillRect(this.X(b.left), this.Y(b.top), b.width * PX, b.height * PX, [236, 233, 227, 1], 1);
-      const d = this.doc; d.setFont("UG400"); d.setFontSize(8); d.setTextColor(140, 136, 128); d.text("სურათი — იხ. ონლაინ ვერსია", this.X(b.left + b.width / 2), this.Y(b.top + b.height / 2), { align: "center", baseline: "middle" }); }
+    if (data){ const f = data.f; this.alpha(o); this.doc.addImage(data.url, "JPEG", this.X(f.dx), this.Y(f.dy), f.dw * PX, f.dh * PX, data.alias); this.alpha(1); }
+    else { this.miss.r.add(src); this.placeholder(b, "სურათი ვერ ჩაიტვირთა"); }
     if (rd > .5) this.doc.restoreGraphicsState();
   }
+  placeholder(b, t){ this.fillRect(this.X(b.left), this.Y(b.top), b.width * PX, b.height * PX, [236, 233, 227, 1], 1);
+    const d = this.doc; d.setFont("UG400"); d.setFontSize(8); d.setTextColor(140, 136, 128); d.text(t, this.X(b.left + b.width / 2), this.Y(b.top + b.height / 2), { align: "center", baseline: "middle" }); }
   async svgImg(img, cs, r, o){
     const src = img.getAttribute("src");
-    let txt = null;
-    try { if (location.protocol !== "file:") txt = await (await fetch(src)).text(); } catch (e){}
-    if (!txt){ const f = await localFile(src); if (f) txt = await f.text(); }
-    if (!txt){ this.warn.push(src); return; }
-    const sv = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement; if (!sv || sv.tagName.toLowerCase() !== "svg") return;
-    const b = this.contentBox(img, cs, r), fit = cs.objectFit;
+    const e = EXP.get(normSrc(src)), b = this.contentBox(img, cs, r), fit = cs.objectFit;
+    let txt = e && e.svg || null;
+    if (!txt){ const rs = await fetchOk(src); if (rs) try { txt = await rs.text(); } catch (er){} }
+    const sv = txt && new DOMParser().parseFromString(txt, "image/svg+xml").documentElement;
+    if (!sv || sv.tagName.toLowerCase() !== "svg"){ this.miss.d.add(src); this.placeholder(b, "ნახაზი ვერ ჩაიტვირთა"); return; }
     const holder = document.createElement("span"); holder.style.cssText = `display:inline-block;width:${b.width}px;height:${b.height}px;vertical-align:top`;
     const live = document.importNode(sv, true); live.setAttribute("width", b.width); live.setAttribute("height", b.height); live.style.cssText = "display:block;width:100%;height:100%";
     live.setAttribute("preserveAspectRatio", fit === "cover" ? "xMidYMid slice" : fit === "fill" ? "none" : "xMidYMid meet");
     holder.appendChild(live); img.replaceWith(holder);
-    try { const rr = live.getBoundingClientRect(); await this.svg(live, rr, o); } finally { holder.replaceWith(img); }
+    try { const rr = live.getBoundingClientRect(); await this.svg(live, rr, o, src); } finally { holder.replaceWith(img); }
   }
   async canvas(cv, r, o){ try { const u = cv.toDataURL("image/jpeg", JPEG_Q); this.alpha(o); this.doc.addImage(u, "JPEG", this.X(r.left), this.Y(r.top), r.width * PX, r.height * PX); this.alpha(1); } catch (e){} }
-  async svg(svg, r, o){
+  async svg(svg, r, o, label){
     if (!r.width || !r.height) return;
-    const clone = prepSvg(svg, r);
+    const clone = prepSvg(svg, r, this);
     if (o < 1) clone.setAttribute("opacity", o);
-    this.doc.saveGraphicsState(); this.doc.rect(this.X(r.left), this.Y(r.top), r.width * PX, r.height * PX, null); this.doc.clip(); this.doc.discardPath();
-    try { await this.doc.svg(clone, { x: this.X(r.left), y: this.Y(r.top), width: r.width * PX, height: r.height * PX }); }
-    catch (e){ console.warn("svg2pdf", e); this.warn.push("svg"); }
+    const box = { x: this.X(r.left), y: this.Y(r.top), width: r.width * PX, height: r.height * PX };
+    this.doc.saveGraphicsState(); this.doc.rect(box.x, box.y, box.width, box.height, null); this.doc.clip(); this.doc.discardPath();
+    try { await this.doc.svg(clone, box); }
+    catch (e){
+      /* vector failed → serialize → Blob → Image → canvas 2× → PNG */
+      const name = (label || "inline svg") + " · " + pageCode(this.page);
+      try { this.doc.addImage(await rasterSvg(clone, r, 2), "PNG", box.x, box.y, box.width, box.height); this.fallback.push(name); console.warn("PDF: drawing needed the raster fallback —", name, e); }
+      catch (e2){ this.miss.d.add(label || "svg"); console.warn("PDF: drawing could not be included —", name, e, e2); }
+    }
     this.doc.restoreGraphicsState();
   }
+}
+
+async function rasterSvg(clone, r, k){
+  const c = clone.cloneNode(true); c.setAttribute("xmlns", NS); c.setAttribute("width", r.width); c.setAttribute("height", r.height);
+  const txt = new XMLSerializer().serializeToString(c);
+  const draw = async url => { const im = await decoded(url), cv = document.createElement("canvas"); cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); const u = cv.toDataURL("image/png"); cv.width = cv.height = 0; return u; };
+  const bu = URL.createObjectURL(new Blob([txt], { type: "image/svg+xml" }));
+  try { return await draw(bu); } catch (e){ return await draw("data:image/svg+xml;charset=utf-8," + encodeURIComponent(txt)); } finally { URL.revokeObjectURL(bu); }
+}
+/* var(--x, fallback) in attribute values → the document's actual value */
+function resolveVars(v, el){
+  for (let i = 0; i < 6 && /var\(/.test(v); i++)
+    v = v.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\))?[^()]*))?\)/g, (m, n, fb) => (getComputedStyle(el || document.documentElement).getPropertyValue(n) || "").trim() || (fb || "").trim() || "none");
+  return v;
 }
 
 /* ---------- SVG → self-contained, styles inlined (computed in place), non-scaling strokes resolved ---------- */
 const SVGPROPS = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "clip-rule"];
 const SHAPES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan"]);
 function refId(v){ const m = v && String(v).match(/url\(["']?#([^"')]+)["']?\)/); return m ? m[1] : null; }
-function prepSvg(orig, r){
+function prepSvg(orig, r, P){
   const clone = orig.cloneNode(true);
   for (let pass = 0; pass < 6; pass++){
     const uses = clone.querySelectorAll("use"); if (!uses.length) break;
@@ -3566,6 +3697,13 @@ function prepSvg(orig, r){
     if (!need.size) break;
     need.forEach(id => { const src = document.getElementById(id); if (src){ defs.appendChild(src.cloneNode(true)); have.add(id); } });
   }
+  /* CSS variables left in attributes (pattern / gradient contents, pulled defs) → actual colours */
+  clone.querySelectorAll("*").forEach(x => { for (const a of [...x.attributes]) if (/var\(/.test(a.value)) x.setAttribute(a.name, resolveVars(a.value, orig));
+    const st = x.getAttribute("style"); if (st && x.closest("defs,pattern")){ x.removeAttribute("style"); st.split(";").forEach(d => { const i = d.indexOf(":"); if (i > 0) x.setAttribute(d.slice(0, i).trim(), resolveVars(d.slice(i + 1).trim(), orig)); }); } });
+  /* external <image> → export copy (data URL) or online fetch is not possible synchronously → copy from the map, else drop + report */
+  clone.querySelectorAll("image").forEach(im => { const h = im.getAttribute("href") || im.getAttribute("xlink:href") || "";
+    if (!h || /^data:/.test(h)) return; const e = EXP.get(normSrc(h));
+    if (e && e.img){ im.removeAttribute("xlink:href"); im.setAttribute("href", e.img); } else { if (P) P.miss.r.add(h); im.remove(); } });
   clone.setAttribute("width", r.width); clone.setAttribute("height", r.height);
   clone.removeAttribute("class"); clone.removeAttribute("style");
   if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
@@ -3598,7 +3736,7 @@ function footer(doc, i, n){
   if (n > 1) doc.text(`${i} / ${n}`, 297 - 44 * PX, 210 - 9 * PX, { align: "right" });
 }
 async function renderPages(pages, prog){
-  const doc = newDoc(); let first = true; const warn = [];
+  const doc = newDoc(); let first = true; const miss = new Map(), fallback = [];
   const plan = pages.map(p => ({ p, sl: slicesOf(p) })), total = plan.reduce((s, x) => s + x.sl.length, 0); let no = 0;
   for (let i = 0; i < plan.length; i++){
     prog && prog(i + 1, plan.length);
@@ -3607,10 +3745,12 @@ async function renderPages(pages, prog){
       if (!first) doc.addPage("a4", "landscape"); first = false; no++;
       const P = new Painter(doc, plan[i].p); P.setSlice(top, bottom, shift);
       await P.paint(plan[i].sl.length > 1);
-      footer(doc, no, total); warn.push(...P.warn);
+      footer(doc, no, total); fallback.push(...P.fallback);
+      if (P.miss.r.size || P.miss.d.size){ const c = pageCode(plan[i].p), m = miss.get(c) || { r: new Set(), d: new Set() };
+        P.miss.r.forEach(x => m.r.add(x)); P.miss.d.forEach(x => m.d.add(x)); miss.set(c, m); }
     }
   }
-  return { doc, warn };
+  return { doc, miss, fallback };
 }
 
 /* ---------- jobs + UI ---------- */
@@ -3618,34 +3758,56 @@ let busy = false;
 const ov = document.createElement("div"); ov.className = "pdfov pdfui"; ov.hidden = true; ov.setAttribute("role", "status"); ov.setAttribute("aria-live", "polite");
 ov.innerHTML = `<div class="pdfov-in"><b>PDF</b><span id="pdfovt">მზადდება…</span><i><s id="pdfovb"></s></i></div>`; document.body.appendChild(ov);
 const prog = (i, n) => { document.getElementById("pdfovt").textContent = `მზადდება ${i} / ${n}`; document.getElementById("pdfovb").style.width = Math.round(i / n * 100) + "%"; };
+/* nothing is left out silently: list what could not be included and let the user decide */
+function missText(miss){
+  return [...miss].map(([c, m]) => { const p = []; if (m.r.size) p.push(`${m.r.size} რენდერი`); if (m.d.size) p.push(m.d.size > 1 ? `${m.d.size} ნახაზი` : "ნახაზი"); return `${c} — ${p.join(", ")}`; });
+}
+function askMissing(lines){
+  return new Promise(res => {
+    const d = document.createElement("div"); d.className = "pdfask noprint"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
+    const shown = lines.slice(0, 12), more = lines.length - shown.length;
+    d.innerHTML = `<div class="pdfask-in"><b>ვერ ჩაიტვირთა:</b><ul style="margin:6px 0 4px;padding-left:18px"></ul><p style="margin:0;color:#77736C;font-size:12.5px">ასეთ ადგილებში PDF-ში ნაცრისფერი ველი იქნება.</p>
+      <div class="pdfask-b"><button type="button" data-a="go">მაინც ჩამოტვირთვა</button><button type="button" data-a="x" class="pri">გაუქმება</button></div></div>`;
+    const ul = d.querySelector("ul"); shown.forEach(t => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    if (more > 0){ const li = document.createElement("li"); li.textContent = `… და კიდევ ${more} გვერდი`; ul.appendChild(li); }
+    document.body.appendChild(d); d.querySelector("[data-a=x]").focus();
+    const done = v => { d.remove(); removeEventListener("keydown", esc, true); res(v); }, esc = ev => { if (ev.key === "Escape"){ ev.preventDefault(); done(false); } };
+    addEventListener("keydown", esc, true);
+    d.addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) done(b.dataset.a === "go"); });
+  });
+}
 async function run(pages, mode){
   if (busy || !pages.length) return; busy = true;
   pages = [...new Set(pages)].sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);   /* catalog order */
   try {
+    ov.hidden = false; document.getElementById("pdfovt").textContent = "სურათები იტვირთება…"; document.getElementById("pdfovb").style.width = "0"; await nextFrame();
     await loadLibs(); if (mode === "zip") await loadZip();
-    if (location.protocol === "file:" && pages.some(p => p.querySelector("img"))){
-      const probe = pages.map(p => p.querySelector("img")).find(Boolean); if (probe) probe.loading = "eager"; if (probe && !probe.naturalWidth){ try { await probe.decode(); } catch (e){} }
-      if (probe && !(await canvasReadable(probe))) await ensureDir();
-    }
-    ov.hidden = false; prog(0, pages.length); await nextFrame();
+    await loadExport(pages);
+    prog(0, pages.length); await nextFrame();
     captureOn(); await nextFrame(); await loadImages(pages); await nextFrame();
-    const warn = [];
+    const miss = new Map(), fallback = [], merge = r => { fallback.push(...r.fallback); r.miss.forEach((m, c) => { const t = miss.get(c); if (t){ m.r.forEach(x => t.r.add(x)); m.d.forEach(x => t.d.add(x)); } else miss.set(c, m); }); };
+    let blob, name;
     if (mode === "zip"){
       const zip = new window.JSZip(), used = {};
       for (let i = 0; i < pages.length; i++){
         prog(i + 1, pages.length);
-        const r = await renderPages([pages[i]]); warn.push(...r.warn);
+        const r = await renderPages([pages[i]]); merge(r);
         let nm = fileName(pageCode(pages[i])); if (used[nm]){ used[nm]++; nm = nm.replace(/\.pdf$/, `-${used[nm]}.pdf`); } else used[nm] = 1;
         zip.file(nm, r.doc.output("arraybuffer"));
       }
       captureOff(); ov.hidden = true;
-      await download(await zip.generateAsync({ type: "blob", compression: "STORE" }), fileName(`${pages.length}-gverdi`, "zip"));
+      blob = await zip.generateAsync({ type: "blob", compression: "STORE" }); name = fileName(`${pages.length}-gverdi`, "zip");
     } else {
-      const r = await renderPages(pages, prog); warn.push(...r.warn);
+      const r = await renderPages(pages, prog); merge(r);
       captureOff(); ov.hidden = true;
-      await download(r.doc.output("blob"), fileName(pages.length === 1 ? pageCode(pages[0]) : `${pages.length}-gverdi`));
+      blob = r.doc.output("blob"); name = fileName(pages.length === 1 ? pageCode(pages[0]) : `${pages.length}-gverdi`);
     }
-    if (warn.length){ const n = new Set(warn.filter(w => w !== "svg")).size; if (n) setTimeout(() => alert(`PDF შეიქმნა, მაგრამ ${n} სურათი ვერ ჩაიდო (ნაცრისფერი ადგილი).${location.protocol === "file:" ? " ლოკალურ ფაილში საჭიროა საქაღალდის არჩევა." : ""}`), 50); }
+    if (fallback.length) console.warn("PDF: drawings rasterized (svg2pdf failed):", fallback);
+    const lines = missText(miss);
+    window.catalogPdf.last = { name, size: blob.size, missing: lines, fallback };   /* read by the automated check */
+    if (lines.length){ console.warn("PDF: not included —", lines.join("; "), [...miss].map(([c, m]) => [c, [...m.r, ...m.d]]));
+      if (!(await askMissing(lines))) return; }
+    await download(blob, name);
   } catch (e){ console.error(e); captureOff(); alert("PDF ვერ შეიქმნა: " + (e && e.message || e)); }
   finally { ov.hidden = true; busy = false; Painter.imgCache = null; }
 }
